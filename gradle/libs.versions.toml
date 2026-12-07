@@ -11,7 +11,7 @@ xml-util-version = "0.91.0"
 spotless-version = "8.2.1"
 kmp-viewmodel-version = "1.0.2"
 kmp-nativecoroutines-version = "1.0.1"
-ksp-version = "2.3.6"
+ksp-version = "2.3.15"
 ktfmt = "0.61"
 
 [libraries]
