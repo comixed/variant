@@ -1,5 +1,5 @@
 [versions]
-android-gradle-plugin = "8.10.0"
+android-gradle-plugin = "9.5.3"
 kotlin = "2.2.0"
 compose = "1.5.4"
 androidx-activity-compose = "1.8.0"
