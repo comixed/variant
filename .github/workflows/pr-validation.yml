@@ -53,7 +53,7 @@ jobs:
 
     steps:
       - name: Check out PR code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Java 25
         uses: actions/setup-java@v6
@@ -62,7 +62,7 @@ jobs:
           java-version: '25'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Run Android unit tests
         run: |
@@ -82,7 +82,7 @@ jobs:
 
     steps:
       - name: Check out PR code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Select Xcode 27.2
         run: |
@@ -96,7 +96,7 @@ jobs:
           java-version: '25'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Run shared iOS Simulator tests
         run: |
