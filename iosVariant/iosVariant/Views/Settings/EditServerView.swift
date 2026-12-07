@@ -42,10 +42,11 @@ struct EditServerView: View {
         self.address = address
         self.username = username
         self.password = password
+        self.onSaveChanges = onSaveChanges
 
-        self.addressValue = address
-        self.usernameValue = username
-        self.passwordValue = password
+        _addressValue = State(initialValue: address)
+        _usernameValue = State(initialValue: username)
+        _passwordValue = State(initialValue: password)
 
         self.onSaveChanges = onSaveChanges
     }
