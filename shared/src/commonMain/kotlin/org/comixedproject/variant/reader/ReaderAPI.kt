@@ -40,7 +40,7 @@ import io.ktor.http.Url
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.core.remaining
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlin.native.concurrent.ThreadLocal
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.Json
@@ -53,7 +53,7 @@ private const val TAG = "ReaderAPI"
 val READER_ROOT = "/reader/v1/root"
 
 @ThreadLocal
-public object ReaderAPI {
+object ReaderAPI {
 
   const val VARIANT_USER_AGENT = "CX-Variant"
 
@@ -104,12 +104,9 @@ public object ReaderAPI {
       .execute { httpResponse ->
         val channel: ByteReadChannel = httpResponse.body()
         while (!channel.isClosedForRead) {
-          val packet = channel.readRemaining((102400).toLong())
+          val packet = channel.readBuffer(102400L)
           Log.debug(TAG, "Writing ${packet.remaining} bytes to output")
-          while (!packet.exhausted()) {
-            val bytes = packet.readByteArray()
-            output.write(ByteBuffer(bytes))
-          }
+          output.write(ByteBuffer(packet.readByteArray()))
         }
       }
   }

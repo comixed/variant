@@ -1,9 +1,8 @@
-import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
   alias(libs.plugins.kotlin.multiplatform)
-  alias(libs.plugins.android.library)
+  alias(libs.plugins.android.kmp.library)
   alias(libs.plugins.sqldelight)
   alias(libs.plugins.ksp)
   alias(libs.plugins.native.coroutines)
@@ -11,20 +10,19 @@ plugins {
 }
 
 kotlin {
-  androidTarget {
-    @OptIn(ExperimentalKotlinGradlePluginApi::class)
+  android {
+    namespace = "org.comixedproject.variant"
+    compileSdk = 37
+    minSdk = 26
+    enableCoreLibraryDesugaring = true
+
     compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
   }
 
-  listOf(iosX64(), iosArm64(), iosSimulatorArm64()).forEach {
-    it.binaries.framework { baseName = "shared" }
-  }
+  listOf(iosArm64(), iosSimulatorArm64()).forEach { it.binaries.framework { baseName = "shared" } }
 
   sourceSets {
-    all {
-      languageSettings.optIn("kotlinx.cinterop.ExperimentalForeignApi")
-      languageSettings.optIn("kotlin.experimental.ExperimentalObjCName")
-    }
+    all { languageSettings.optIn("kotlin.experimental.ExperimentalObjCName") }
     androidMain.dependencies {
       implementation(libs.sqldelight.driver.android)
       implementation(libs.ktor.client.android)
@@ -54,23 +52,9 @@ kotlin {
       implementation(libs.koin.test)
     }
   }
-
-  task("testClasses")
 }
 
-android {
-  namespace = "org.comixedproject.variant"
-  compileSdk = 34
-  defaultConfig {
-    minSdk = 26
-    testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-  }
-  compileOptions {
-    isCoreLibraryDesugaringEnabled = true
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
-  }
-}
+project.tasks.register("testClasses")
 
 dependencies { coreLibraryDesugaring(libs.desugar.jdk.libs) }
 

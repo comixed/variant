@@ -27,6 +27,38 @@ read_build_version() {
   ' gradle.properties
 }
 
+calculate_android_version_code() {
+  local version="$1"
+  local sequence="$2"
+  local major minor patch
+
+  IFS=. read -r major minor patch <<< "$version"
+
+  if (( major > 20 || minor > 99 || patch > 99 )); then
+    echo "Version components exceed the Android versionCode scheme: $version"
+    exit 1
+  fi
+
+  if (( sequence < 1 || sequence > 9999 )); then
+    echo "Android versionCode sequence must be between 1 and 9999: $sequence"
+    exit 1
+  fi
+
+  local version_code=$(( \
+    major * 100000000 + \
+    minor * 1000000 + \
+    patch * 10000 + \
+    sequence \
+  ))
+
+  if (( version_code > 2100000000 )); then
+    echo "Android versionCode exceeds Android's maximum: $version_code"
+    exit 1
+  fi
+
+  printf '%s' "$version_code"
+}
+
 if [[ "$MODE" == "nightly" ]]; then
   declared_version="$(read_build_version)"
   declared_version="${declared_version%-SNAPSHOT}"
@@ -72,13 +104,23 @@ if [[ "$MODE" == "nightly" ]]; then
   fi
 
   build_number=$((last_number + 1))
+
+  if (( build_number > 9998 )); then
+    echo "Nightly build number exceeds the reserved Android versionCode range."
+    exit 1
+  fi
+
   version="${base_version}-nightly.${build_number}"
+  android_version_code="$(
+    calculate_android_version_code "$base_version" "$build_number"
+  )"
 
   write_output release true
   write_output needs_pr false
   write_output version "$version"
   write_output base_version "$base_version"
   write_output build_number "$build_number"
+  write_output android_version_code "$android_version_code"
   write_output prerelease true
 
   exit 0
@@ -136,6 +178,9 @@ fi
 
 version="${prefix}.${next_patch}"
 build_number=$((next_patch + 1))
+android_version_code="$(
+  calculate_android_version_code "$version" 9999
+)"
 
 current_gradle_version="$(read_build_version)"
 current_gradle_version="${current_gradle_version%-SNAPSHOT}"
@@ -170,4 +215,5 @@ write_output needs_pr "$needs_pr"
 write_output version "$version"
 write_output base_version "$version"
 write_output build_number "$build_number"
+write_output android_version_code "$android_version_code"
 write_output prerelease false
