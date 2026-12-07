@@ -1,3 +1,4 @@
+
 /*
  * Variant - A digital comic book reading application for the iPad and Android tablets.
  * Copyright (C) 2025, The ComiXed Project
@@ -15,6 +16,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <http://www.gnu.org/licenses>
  */
+
 import com.diffplug.gradle.spotless.SpotlessExtension
 
 plugins {
@@ -32,6 +34,20 @@ plugins {
   alias(libs.plugins.spotless).apply(false)
 }
 
+/*
+ * Project version
+ *
+ * The CI workflow supplies -PbuildVersion=<version>.
+ * Local builds use the snapshot fallback.
+ */
+val buildVersion = providers.gradleProperty("buildVersion")
+  .orElse("0.1.0-SNAPSHOT")
+  .get()
+
+allprojects {
+  version = buildVersion
+}
+
 sonar {
   properties {
     property("sonar.projectKey", "comixed_variant")
@@ -43,6 +59,7 @@ sonar {
 
 allprojects {
   apply(plugin = rootProject.libs.plugins.spotless.get().pluginId)
+
   configure<SpotlessExtension> {
     kotlin {
       ktfmt(libs.versions.ktfmt.get()).googleStyle()
@@ -51,14 +68,18 @@ allprojects {
       licenseHeaderFile(rootProject.file(".spotless/copyright.txt"))
         .onlyIfContentMatches("missingString")
     }
+
     kotlinGradle {
       ktfmt(libs.versions.ktfmt.get()).googleStyle()
       target("*.kts")
       targetExclude("${layout.buildDirectory}/**/*.kts")
-      licenseHeaderFile(rootProject.file(".spotless/copyright.txt"), "(^(?![\\/ ]\\*).*$)")
-        .onlyIfContentMatches("missingString")
+      licenseHeaderFile(
+        rootProject.file(".spotless/copyright.txt"),
+        "(^(?![\\\\/ ]\\*).*$)"
+      ).onlyIfContentMatches("missingString")
       toggleOffOn()
     }
+
     format("xml") {
       target("src/**/*.xml")
       targetExclude("**/build/", ".idea/")
