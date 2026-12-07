@@ -29,6 +29,7 @@ import platform.UIKit.UIImage
 actual object VariantAppContext
 
 @kotlinx.cinterop.BetaInteropApi
+@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
 fun ByteArray.toNSDataOrNull(): NSData? {
   if (this.isEmpty()) return null
 
@@ -40,6 +41,7 @@ fun ByteArray.toNSDataOrNull(): NSData? {
 }
 
 @kotlinx.cinterop.BetaInteropApi
+@OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
 fun ByteArray.toUIImage(scale: Double): UIImage? = memScoped {
   var result: UIImage? = null
 

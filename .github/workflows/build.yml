@@ -33,6 +33,7 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       base_version: ${{ steps.version.outputs.base_version }}
       build_number: ${{ steps.version.outputs.build_number }}
+      android_version_code: ${{ steps.version.outputs.android_version_code }}
       prerelease: ${{ steps.version.outputs.prerelease }}
 
     steps:
@@ -156,26 +157,60 @@ jobs:
           distribution: temurin
           java-version: '25'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37.0'
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+
+      - name: Decode Android signing keystore
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [[ -z "$ANDROID_KEYSTORE_BASE64" ]]; then
+            echo "Missing ANDROID_KEYSTORE_BASE64 secret" >&2
+            exit 1
+          fi
+
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" |
+            base64 --decode > "$RUNNER_TEMP/variant-release.jks"
+
+          if [[ ! -s "$RUNNER_TEMP/variant-release.jks" ]]; then
+            echo "Android signing keystore was not decoded" >&2
+            exit 1
+          fi
+
+          chmod 600 "$RUNNER_TEMP/variant-release.jks"
 
       - name: Build Android APK
         shell: bash
         env:
           BUILD_VERSION: ${{ needs.determine.outputs.version }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/variant-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          : "${ANDROID_KEYSTORE_PASSWORD:?Missing ANDROID_KEYSTORE_PASSWORD secret}"
+          : "${ANDROID_KEY_ALIAS:?Missing ANDROID_KEY_ALIAS secret}"
+          : "${ANDROID_KEY_PASSWORD:?Missing ANDROID_KEY_PASSWORD secret}"
+
           ./gradlew \
             --no-daemon \
             -PbuildVersion="$BUILD_VERSION" \
+            -PandroidVersionCode="${{ needs.determine.outputs.android_version_code }}" \
             :androidVariant:testDebugUnitTest \
-            :androidVariant:assembleDebug
+            :androidVariant:assembleRelease
 
       - name: Prepare Android release asset
         shell: bash
         env:
           BUILD_VERSION: ${{ needs.determine.outputs.version }}
         run: |
-          apk=$(find androidVariant/build/outputs/apk/debug \
+          apk=$(find androidVariant/build/outputs/apk/release \
             -maxdepth 1 -name '*.apk' -print -quit)
 
           if [[ -z "$apk" ]]; then
@@ -245,6 +280,7 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/variant-ios-build" \
             MARKETING_VERSION="$BASE_VERSION" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            ARCHS=arm64 \
             CODE_SIGNING_ALLOWED=NO \
             build
 

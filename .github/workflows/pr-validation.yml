@@ -1,4 +1,3 @@
-
 name: PR Validation
 
 on:
@@ -60,6 +59,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37.0'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6

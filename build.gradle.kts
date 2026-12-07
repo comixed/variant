@@ -1,4 +1,3 @@
-
 /*
  * Variant - A digital comic book reading application for the iPad and Android tablets.
  * Copyright (C) 2025, The ComiXed Project
@@ -21,8 +20,7 @@ import com.diffplug.gradle.spotless.SpotlessExtension
 
 plugins {
   alias(libs.plugins.android.application).apply(false)
-  alias(libs.plugins.android.library).apply(false)
-  alias(libs.plugins.kotlin.android).apply(false)
+  alias(libs.plugins.android.kmp.library).apply(false)
   alias(libs.plugins.kotlin.multiplatform).apply(false)
   alias(libs.plugins.compose.compiler).apply(false)
   alias(libs.plugins.sqldelight).apply(false)
@@ -40,13 +38,9 @@ plugins {
  * The CI workflow supplies -PbuildVersion=<version>.
  * Local builds use the snapshot fallback.
  */
-val buildVersion = providers.gradleProperty("buildVersion")
-  .orElse("0.1.0-SNAPSHOT")
-  .get()
+val buildVersion = providers.gradleProperty("buildVersion").orElse("0.1.0-SNAPSHOT").get()
 
-allprojects {
-  version = buildVersion
-}
+allprojects { version = buildVersion }
 
 sonar {
   properties {
@@ -73,10 +67,8 @@ allprojects {
       ktfmt(libs.versions.ktfmt.get()).googleStyle()
       target("*.kts")
       targetExclude("${layout.buildDirectory}/**/*.kts")
-      licenseHeaderFile(
-        rootProject.file(".spotless/copyright.txt"),
-        "(^(?![\\\\/ ]\\*).*$)"
-      ).onlyIfContentMatches("missingString")
+      licenseHeaderFile(rootProject.file(".spotless/copyright.txt"), "(^(?![\\\\/ ]\\*).*$)")
+        .onlyIfContentMatches("missingString")
       toggleOffOn()
     }
 

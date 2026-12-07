@@ -18,6 +18,7 @@
 
 package org.comixedproject.variant.adaptor
 
+import nl.adaptivity.xmlutil.ExperimentalXmlUtilApi
 import nl.adaptivity.xmlutil.XmlDeclMode
 import nl.adaptivity.xmlutil.core.XmlVersion
 import nl.adaptivity.xmlutil.serialization.XML
@@ -30,6 +31,7 @@ import org.comixedproject.variant.platform.Log
 private const val TAG = "MetadataAPI"
 
 public object MetadataAPI {
+  @OptIn(ExperimentalXmlUtilApi::class)
   fun loadMetadata(metadata: ComicBookMetadata, content: String) {
     Log.debug(TAG, "Processing metadata content: ${content}")
     val xml = XML {
