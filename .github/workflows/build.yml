@@ -1,0 +1,269 @@
+name: Build and Release
+
+on:
+  # Check main once per day for qualifying commits.
+  schedule:
+    - cron: '17 7 * * *'
+
+  # Allow manual testing.
+  workflow_dispatch:
+
+  # Stable releases are considered only when release branches change.
+  push:
+    branches:
+      - 'release/**'
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+# Prevent overlapping runs on the same branch.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    name: Determine Release Version
+    runs-on: ubuntu-latest
+
+    # Only run on the upstream repository and intended release branches.
+    if: >-
+      github.repository == 'comixed/variant' &&
+      (github.ref == 'refs/heads/main' ||
+       startsWith(github.ref, 'refs/heads/release/'))
+
+    outputs:
+      release: ${{ steps.version.outputs.release }}
+      version: ${{ steps.version.outputs.version }}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # Install release tooling outside the project. This avoids
+      # interfering with the project's own dependencies.
+      - name: Install semantic-release
+        shell: bash
+        run: |
+          npm install \
+            --prefix "$RUNNER_TEMP/semantic-release" \
+            --no-audit \
+            --no-fund \
+            semantic-release@26.0.1 \
+            @semantic-release/commit-analyzer \
+            @semantic-release/release-notes-generator \
+            @semantic-release/github
+
+          ln -s \
+            "$RUNNER_TEMP/semantic-release/node_modules" \
+            "$GITHUB_WORKSPACE/node_modules"
+
+      - name: Determine next version
+        id: version
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set +e
+
+          "$RUNNER_TEMP/semantic-release/node_modules/.bin/semantic-release" \
+            --dry-run 2>&1 | tee "$RUNNER_TEMP/semantic-release.log"
+
+          status=${PIPESTATUS[0]}
+          set -e
+
+          if [[ "$status" -ne 0 ]]; then
+            echo "semantic-release failed"
+            exit "$status"
+          fi
+
+          version=$(
+            sed -nE \
+              's/.*The next release version is ([^[:space:]]+).*/\1/p' \
+              "$RUNNER_TEMP/semantic-release.log" |
+              tail -n 1
+          )
+
+          if [[ -z "$version" ]]; then
+            echo "No qualifying commits. Nothing to release."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "version=" >> "$GITHUB_OUTPUT"
+          else
+            echo "Next release version: $version"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          fi
+
+  android:
+    name: Build Android
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Android
+        shell: bash
+        env:
+          BUILD_VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          if [[ "$GITHUB_REF_NAME" == release/* ]]; then
+            BUILD_TASK=assembleRelease
+          else
+            BUILD_TASK=assembleDebug
+          fi
+
+          ./gradlew \
+            --no-daemon \
+            -PbuildVersion="$BUILD_VERSION" \
+            "$BUILD_TASK"
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: '**/build/outputs/apk/**/*.apk'
+          if-no-files-found: error
+
+  ios:
+    name: Build iOS Simulator Framework
+    needs: version
+    if: needs.version.outputs.release == 'true'
+    runs-on: macos-15
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build iOS Simulator Framework
+        shell: bash
+        env:
+          BUILD_VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          if [[ "$GITHUB_REF_NAME" == release/* ]]; then
+            FRAMEWORK_TASK=linkReleaseFrameworkIosSimulatorArm64
+          else
+            FRAMEWORK_TASK=linkDebugFrameworkIosSimulatorArm64
+          fi
+
+          ./gradlew \
+            --no-daemon \
+            -PbuildVersion="$BUILD_VERSION" \
+            "$FRAMEWORK_TASK" \
+            iosSimulatorArm64Test
+
+      - name: Package iOS Simulator Framework
+        shell: bash
+        run: |
+          framework=$(
+            find . \
+              -type d \
+              -path '*/build/bin/iosSimulatorArm64/*Framework/*.framework' \
+              -print -quit
+          )
+
+          if [[ -z "$framework" ]]; then
+            echo "Could not find the iOS Simulator framework"
+            exit 1
+          fi
+
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$framework" \
+            "$RUNNER_TEMP/ios-simulator-framework.zip"
+
+      - name: Upload iOS Framework
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-framework
+          path: ${{ runner.temp }}/ios-simulator-framework.zip
+          if-no-files-found: error
+
+  publish:
+    name: Publish Release
+    needs:
+      - version
+      - android
+      - ios
+
+    if: needs.version.outputs.release == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install semantic-release
+        shell: bash
+        run: |
+          npm install \
+            --prefix "$RUNNER_TEMP/semantic-release" \
+            --no-audit \
+            --no-fund \
+            semantic-release@26.0.1 \
+            @semantic-release/commit-analyzer \
+            @semantic-release/release-notes-generator \
+            @semantic-release/github
+
+          ln -s \
+            "$RUNNER_TEMP/semantic-release/node_modules" \
+            "$GITHUB_WORKSPACE/node_modules"
+
+      # This is the actual release operation. It creates the Git tag
+      # and GitHub Release after both platform builds have succeeded.
+      - name: Create Git tag and GitHub Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          "$RUNNER_TEMP/semantic-release/node_modules/.bin/semantic-release"
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      # semantic-release creates the release and its release notes.
+      # This step attaches the Android and iOS build artifacts.
+      - name: Attach build artifacts to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ needs.version.outputs.version }}
+          files: release-assets/**/*
+          fail_on_unmatched_files: true
+          token: ${{ secrets.GITHUB_TOKEN }}

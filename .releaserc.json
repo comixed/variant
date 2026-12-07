@@ -1,0 +1,18 @@
+{
+  "repositoryUrl": "https://github.com/comixed/variant.git",
+  "tagFormat": "v${version}",
+  "branches": [
+    {
+      "name": "release/**"
+    },
+    {
+      "name": "main",
+      "prerelease": "nightly"
+    }
+  ],
+  "plugins": [
+    "@semantic-release/commit-analyzer",
+    "@semantic-release/release-notes-generator",
+    "@semantic-release/github"
+  ]
+}
