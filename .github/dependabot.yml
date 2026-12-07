@@ -1,0 +1,18 @@
+version: 2
+
+updates:
+  # Kotlin Multiplatform, Android, and shared dependencies
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(deps)"
+
+  # GitHub Actions workflow dependencies
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "ci(deps)"
