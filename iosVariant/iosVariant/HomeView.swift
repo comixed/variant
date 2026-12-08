@@ -53,7 +53,8 @@ struct HomeView: View {
                     } else {
                         Log().info(
                             tag: TAG,
-                            message: "Reading comic book: \(comicBook?.filename)"
+                            message:
+                                "Reading comic book: \(comicBook?.filename)"
                         )
                         variantViewModel.readComicBook(comicBook: comicBook)
                         currentDestination = .comics
@@ -145,9 +146,11 @@ struct HomeView: View {
                         message:
                             "Saving server settings: \(address), \(username), \(password)"
                     )
-                    variantViewModel.address = address
-                    variantViewModel.username = username
-                    variantViewModel.password = password
+                    variantViewModel.saveSettings(
+                        address: address,
+                        username: username,
+                        password: password
+                    )
                 }
             )
             .tag(AppDestination.settings)

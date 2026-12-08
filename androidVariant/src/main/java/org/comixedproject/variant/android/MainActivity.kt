@@ -89,9 +89,7 @@ class MainActivity : ComponentActivity() {
               coroutineScope.launch(Dispatchers.Unconfined) { variantViewModel.deleteSelections() }
             },
             onSaveSettings = { address, username, password ->
-              variantViewModel.address = address
-              variantViewModel.username = username
-              variantViewModel.password = password
+              variantViewModel.saveSettings(address, username, password)
             },
             onToggleFiltering = { toggle -> variantViewModel.toggleFiltering(toggle) },
             onUpdateFilterText = { text -> variantViewModel.updateFilterText(text) },

@@ -21,5 +21,8 @@ INSERT OR IGNORE INTO DirectoriesDb(directory_id, title, path, parent, filename,
 deleteDirectoryContents:
 DELETE FROM DirectoriesDb WHERE parent = ?;
 
+deleteAllDirectoryContents:
+DELETE FROM DirectoriesDb;
+
 findDirectory:
 SELECT * FROM DirectoriesDb WHERE path = ? LIMIT 1;

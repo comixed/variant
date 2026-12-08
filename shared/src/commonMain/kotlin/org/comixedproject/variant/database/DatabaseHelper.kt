@@ -45,5 +45,7 @@ class DatabaseHelper(sqlDriver: SqlDriver) {
   fun deleteDirectoryContents(directory: String) =
     database.tableQueries.deleteDirectoryContents(directory)
 
+  fun deleteAllDirectoryContents() = database.tableQueries.deleteAllDirectoryContents()
+
   fun findDirectory(path: String) = database.tableQueries.findDirectory(path).executeAsOneOrNull()
 }
