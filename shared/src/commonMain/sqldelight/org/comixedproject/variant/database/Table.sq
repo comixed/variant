@@ -1,4 +1,5 @@
--- The initial database migration
+
+-- Existing server directory cache. Retained until the legacy browsing flow is retired.
 
 CREATE TABLE DirectoriesDb (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -26,3 +27,38 @@ DELETE FROM DirectoriesDb;
 
 findDirectory:
 SELECT * FROM DirectoriesDb WHERE path = ? LIMIT 1;
+
+
+-- Cached original OPDS responses, keyed by their requested URL.
+
+CREATE TABLE CatalogResponseCache (
+  url TEXT NOT NULL PRIMARY KEY,
+  response_body BLOB NOT NULL,
+  fetched_at INTEGER NOT NULL,
+  etag TEXT,
+  last_modified TEXT,
+  cache_control TEXT,
+  expires TEXT,
+  content_type TEXT
+);
+
+findCatalogResponse:
+SELECT * FROM CatalogResponseCache WHERE url = ? LIMIT 1;
+
+saveCatalogResponse:
+INSERT OR REPLACE INTO CatalogResponseCache(
+  url,
+  response_body,
+  fetched_at,
+  etag,
+  last_modified,
+  cache_control,
+  expires,
+  content_type
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteCatalogResponse:
+DELETE FROM CatalogResponseCache WHERE url = ?;
+
+deleteAllCatalogResponses:
+DELETE FROM CatalogResponseCache;

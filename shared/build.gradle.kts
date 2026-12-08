@@ -17,6 +17,8 @@ kotlin {
     enableCoreLibraryDesugaring = true
 
     compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+
+    withHostTest { isIncludeAndroidResources = false }
   }
 
   listOf(iosArm64(), iosSimulatorArm64()).forEach { it.binaries.framework { baseName = "shared" } }
@@ -27,6 +29,7 @@ kotlin {
       implementation(libs.sqldelight.driver.android)
       implementation(libs.ktor.client.android)
       implementation(libs.multiplatform.settings)
+      implementation(libs.bundles.readium)
     }
     iosMain.dependencies {
       implementation(libs.sqldelight.driver.native)
@@ -50,6 +53,13 @@ kotlin {
     commonTest.dependencies {
       implementation(libs.kotlin.test)
       implementation(libs.koin.test)
+      implementation(libs.ktor.client.mock)
+      implementation(libs.kotlinx.coroutines.test)
+    }
+    getByName("androidHostTest").dependencies {
+      implementation(libs.kotlin.test)
+      implementation(libs.roboelectric)
+      implementation(libs.sqldelight.driver.sqlite)
     }
   }
 }

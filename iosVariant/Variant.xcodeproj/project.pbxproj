@@ -12,6 +12,7 @@
 		2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2152FB032600AC8F00CF470E /* iOSApp.swift */; };
 		6A1EDFD12E294F7D00429CEF /* Translations.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 6A1EDFD02E294F7D00429CEF /* Translations.xcstrings */; };
 		6A4D18062E14191D00FF9EA2 /* Constants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A4D18052E14191D00FF9EA2 /* Constants.swift */; };
+		6A79A91930C8A0BA003E65C0 /* ReadiumOPDS in Frameworks */ = {isa = PBXBuildFile; productRef = 6A79A91830C8A0BA003E65C0 /* ReadiumOPDS */; };
 		6AA598492DE72E910078CC9F /* ServerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AA598482DE72E910078CC9F /* ServerView.swift */; };
 		6AA5984C2DE72EF40078CC9F /* Fixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AA5984B2DE72EF40078CC9F /* Fixtures.swift */; };
 		6AA598502DE73A8F0078CC9F /* EditServerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AA5984F2DE73A8F0078CC9F /* EditServerView.swift */; };
@@ -32,6 +33,7 @@
 		B6B20B972DE5052D008598A7 /* KMPObservableViewModelCore in Frameworks */ = {isa = PBXBuildFile; productRef = B6B20B962DE5052D008598A7 /* KMPObservableViewModelCore */; };
 		B6B20B992DE5052D008598A7 /* KMPObservableViewModelSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = B6B20B982DE5052D008598A7 /* KMPObservableViewModelSwiftUI */; };
 		B6B20B9E2DE50C0E008598A7 /* Koin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6B20B9D2DE50C0E008598A7 /* Koin.swift */; };
+        B6C0A00130D00000008598A7 /* KMPNativeCoroutinesAsync in Frameworks */ = {isa = PBXBuildFile; productRef = B6C0A00230D00000008598A7 /* KMPNativeCoroutinesAsync */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -48,6 +50,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+				C0F1000130D00000008598A7 /* Simulator.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = ../Configuration/Simulator.xcconfig; sourceTree = "<group>"; };
 		058557BA273AAA24004C7B11 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		2152FB032600AC8F00CF470E /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
@@ -80,9 +83,11 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6A79A91930C8A0BA003E65C0 /* ReadiumOPDS in Frameworks */,
 				B6B20B972DE5052D008598A7 /* KMPObservableViewModelCore in Frameworks */,
 				B6B20B992DE5052D008598A7 /* KMPObservableViewModelSwiftUI in Frameworks */,
-			);
+			                B6C0A00130D00000008598A7 /* KMPNativeCoroutinesAsync in Frameworks */,
+);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -134,7 +139,8 @@
 		7555FF7D242A565900829871 /* iosVariant */ = {
 			isa = PBXGroup;
 			children = (
-				B68FF2E62E08347D0010853B /* Views */,
+				C0F1000130D00000008598A7 /* Simulator.xcconfig */,
+						B68FF2E62E08347D0010853B /* Views */,
 				B62AADC12DFDDEFA000BCC0C /* Models */,
 				6AA5984A2DE72EE90078CC9F /* Testing */,
 				B6B20B922DE5046D008598A7 /* Data */,
@@ -233,6 +239,10 @@
 			dependencies = (
 			);
 			name = Variant;
+			packageProductDependencies = (
+				6A79A91830C8A0BA003E65C0 /* ReadiumOPDS */,
+			                B6C0A00230D00000008598A7 /* KMPNativeCoroutinesAsync */,
+);
 			productName = iosVariant;
 			productReference = 7555FF7B242A565900829871 /* Variant.app */;
 			productType = "com.apple.product-type.application";
@@ -264,6 +274,7 @@
 			packageReferences = (
 				B6B20B912DE50331008598A7 /* XCRemoteSwiftPackageReference "KMP-NativeCoroutines" */,
 				B6B20B952DE5052D008598A7 /* XCRemoteSwiftPackageReference "KMP-ObservableViewModel" */,
+				6A79A91730C8A0BA003E65C0 /* XCRemoteSwiftPackageReference "swift-toolkit" */,
 			);
 			productRefGroup = 7555FF7C242A565900829871 /* Products */;
 			projectDirPath = "";
@@ -340,7 +351,8 @@
 /* Begin XCBuildConfiguration section */
 		7555FFA3242A565B00829871 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			buildSettings = {
+			
+						buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -402,7 +414,8 @@
 		};
 		7555FFA4242A565B00829871 /* Release */ = {
 			isa = XCBuildConfiguration;
-			buildSettings = {
+			
+						buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
@@ -458,6 +471,7 @@
 		};
 		7555FFA6242A565B00829871 /* Debug */ = {
 			isa = XCBuildConfiguration;
+				baseConfigurationReference = C0F1000130D00000008598A7 /* Simulator.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
@@ -495,6 +509,7 @@
 		};
 		7555FFA7242A565B00829871 /* Release */ = {
 			isa = XCBuildConfiguration;
+				baseConfigurationReference = C0F1000130D00000008598A7 /* Simulator.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
@@ -554,6 +569,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		6A79A91730C8A0BA003E65C0 /* XCRemoteSwiftPackageReference "swift-toolkit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/readium/swift-toolkit.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 3.11.1;
+			};
+		};
 		B6B20B912DE50331008598A7 /* XCRemoteSwiftPackageReference "KMP-NativeCoroutines" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/rickclephas/KMP-NativeCoroutines.git";
@@ -573,6 +596,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		6A79A91830C8A0BA003E65C0 /* ReadiumOPDS */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 6A79A91730C8A0BA003E65C0 /* XCRemoteSwiftPackageReference "swift-toolkit" */;
+			productName = ReadiumOPDS;
+		};
 		B6B20B962DE5052D008598A7 /* KMPObservableViewModelCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = B6B20B952DE5052D008598A7 /* XCRemoteSwiftPackageReference "KMP-ObservableViewModel" */;
@@ -583,6 +611,11 @@
 			package = B6B20B952DE5052D008598A7 /* XCRemoteSwiftPackageReference "KMP-ObservableViewModel" */;
 			productName = KMPObservableViewModelSwiftUI;
 		};
+        B6C0A00230D00000008598A7 /* KMPNativeCoroutinesAsync */ = {
+            isa = XCSwiftPackageProductDependency;
+            package = B6B20B912DE50331008598A7 /* XCRemoteSwiftPackageReference "KMP-NativeCoroutines" */;
+            productName = KMPNativeCoroutinesAsync;
+        };
 /* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 7555FF73242A565900829871 /* Project object */;

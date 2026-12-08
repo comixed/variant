@@ -13,6 +13,8 @@ kmp-viewmodel-version = "1.1.1"
 kmp-nativecoroutines-version = "1.0.8"
 ksp-version = "2.3.15"
 ktfmt = "0.61"
+readium-version = "3.4.0"
+androidx-lifecycle = "2.11.1"
 
 [libraries]
 kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test", version.ref = "kotlin" }
@@ -38,11 +40,16 @@ koin-androidx-compose = { group = "io.insert-koin", name = "koin-androidx-compos
 # sqldelight
 sqldelight-driver-android = { group = "app.cash.sqldelight", name = "android-driver", version.ref = "sqldelight-plugin" }
 sqldelight-driver-native = { group = "app.cash.sqldelight", name = "native-driver", version.ref = "sqldelight-plugin" }
+sqldelight-driver-sqlite = { group = "app.cash.sqldelight", name = "sqlite-driver", version.ref = "sqldelight-plugin" }
 
 # material
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "android-material3-version" }
 androidx-compose-material3-android = { group = "androidx.compose.material3", name = "material3-android", version.ref = "android-material3-version" }
 androidx-compose-material3-navigation = { group = "androidx.compose.material3", name = "material3-adaptive-navigation-suite", version.ref = "android-material3-version" }
+
+# life cycle
+androidx-lifecycle-viewmodel = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-ktx", version.ref = "androidx-lifecycle" }
+androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "androidx-lifecycle" }
 
 # networking
 ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktor-version" }
@@ -55,12 +62,20 @@ ktor-client-logging = { group = "io.ktor", name = "ktor-client-logging", version
 ktor-client-android = { group = "io.ktor", name = "ktor-client-android", version.ref = "ktor-version" }
 ktor-client-ios = { group = "io.ktor", name = "ktor-client-ios", version.ref = "ktor-version" }
 
+# OPDS
+readium-opds = { group = "org.readium.kotlin-toolkit", name = "readium-opds", version.ref = "readium-version" }
+
 # serialization
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version = "1.13.0" }
 
 # XML
 xml-util = { group = "io.github.pdvrieze.xmlutil", name = "core", version.ref = "xml-util-version" }
 xml-util-serialization = { group = "io.github.pdvrieze.xmlutil", name = "serialization", version.ref = "xml-util-version" }
+
+# testing
+roboelectric = { group = "org.robolectric", name = "robolectric", version = "4.16.1" }
+ktor-client-mock = { group = "io.ktor", name = "ktor-client-mock", version.ref = "ktor-version" }
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version = "1.11.0" }
 
 [plugins]
 android-kmp-library = { id = "com.android.kotlin.multiplatform.library", version.ref = "android-gradle-plugin" }
@@ -80,3 +95,4 @@ spotless = { id = "com.diffplug.spotless", version.ref = "spotless-version" }
 android-compose = ["koin-androidx-compose", "androidx-compose-material3", "androidx-compose-material3-android", "androidx-compose-material3-navigation"]
 ktor-common = ["ktor-client-core", "ktor-client-auth", "ktor-client-serialization", "ktor-client-serialization-json", "ktor-client-content-negotiation", "ktor-server-content-negotiation", "ktor-client-logging"]
 metadata = ["xml-util", "xml-util-serialization"]
+readium = ["readium-opds"]
