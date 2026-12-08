@@ -22,7 +22,11 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.SharedPreferencesSettings
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.android.Android
 import org.comixedproject.variant.database.VariantDb
+import org.comixedproject.variant.opds.CatalogParser
+import org.comixedproject.variant.opds.ReadiumCatalogParserAdapter
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -30,4 +34,8 @@ actual val platformModule: Module = module {
   single<SqlDriver> { AndroidSqliteDriver(VariantDb.Schema, get(), "VariantDb") }
 
   single<Settings> { SharedPreferencesSettings(get()) }
+
+  single<HttpClient> { HttpClient(Android) { expectSuccess = false } }
+
+  single<CatalogParser> { ReadiumCatalogParserAdapter }
 }
