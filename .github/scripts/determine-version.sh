@@ -96,12 +96,18 @@ if [[ "$MODE" == "nightly" ]]; then
     exit 1
   fi
 
-  commits_since_tag="$(git rev-list "$latest_tag..$SHA" --count)"
+  qualifying_commits="$(
+    git log "$latest_tag..$SHA" --format='%s' |
+      grep -Ec '^(feat|fix)(\([^)]*\))?(!)?: ' || true
+  )"
 
-  if [[ "$commits_since_tag" -eq 0 ]]; then
-    echo "No commits since $latest_tag. No nightly release needed."
+  if [[ "$qualifying_commits" -eq 0 ]]; then
+    echo "No feat: or fix: commits since $latest_tag."
+    echo "No nightly release needed."
     skip_release
   fi
+
+  echo "Found $qualifying_commits qualifying feat:/fix: commits since $latest_tag."
 
   build_number=$((last_number + 1))
 
