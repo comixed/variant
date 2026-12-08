@@ -73,7 +73,7 @@ fun ComicBookView(
               )
             }
           }
-          if (!selectionList.isEmpty()) {
+          if (selectionList.isNotEmpty()) {
             IconButton(
               enabled = selectionList.isNotEmpty(),
               onClick = {
