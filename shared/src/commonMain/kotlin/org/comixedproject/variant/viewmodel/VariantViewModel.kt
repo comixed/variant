@@ -37,7 +37,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 import org.comixedproject.variant.adaptor.ArchiveAPI
 import org.comixedproject.variant.database.repository.DirectoryRepository
@@ -239,6 +238,13 @@ open class VariantViewModel(val settings: Settings, val directoryRepository: Dir
     }
   }
 
+  fun resetDatabase() {
+    viewModelScope.launch(Dispatchers.Main) {
+      Log.debug(TAG, "Resetting database")
+      directoryRepository.deleteDirectoryContents()
+    }
+  }
+
   fun downloadFile(path: String, filename: String) {
     Log.debug(TAG, "Starting download: path=${path}")
     val address = this.address
@@ -341,6 +347,16 @@ open class VariantViewModel(val settings: Settings, val directoryRepository: Dir
     _selectionMode.tryEmit(false)
   }
 
+  fun saveSettings(address: String, username: String, password: String) {
+    viewModelScope.launch(Dispatchers.Default) {
+      this@VariantViewModel.address = address
+      this@VariantViewModel.username = username
+      this@VariantViewModel.password = password
+      this@VariantViewModel.resetBrowsingState()
+      this@VariantViewModel.resetDatabase()
+    }
+  }
+
   private suspend fun onLibraryFileEvent(file: File, event: KfsEvent) {
     Log.debug(TAG, "Processing library event: ${event} for ${file.fullPath}")
     when (event) {
@@ -383,6 +399,21 @@ open class VariantViewModel(val settings: Settings, val directoryRepository: Dir
         }
         .toList()
     _comicBookList.tryEmit(contents)
+  }
+
+  private suspend fun resetBrowsingState() {
+    val browsingState = _browsingState.value
+    _browsingState.tryEmit(
+      BrowsingState(
+        READER_ROOT,
+        "",
+        browsingState.filtering,
+        browsingState.filterText,
+        browsingState.title,
+        browsingState.contents,
+        browsingState.downloadingState,
+      )
+    )
   }
 
   private suspend fun doUpdateDownloadingState(state: List<DownloadingState>) {

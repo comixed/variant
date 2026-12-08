@@ -55,6 +55,10 @@ class DirectoryRepository(val databaseHelper: DatabaseHelper) {
     contents.forEach { databaseHelper.saveDirectoryContent(it) }
   }
 
+  fun deleteDirectoryContents() {
+    databaseHelper.deleteAllDirectoryContents()
+  }
+
   fun findDirectory(path: String): DirectoryEntry? {
     databaseHelper.findDirectory(path)?.let { directory ->
       return DirectoryEntry(
