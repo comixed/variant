@@ -23,29 +23,29 @@ import shared
 private let TAG = "SettingsView"
 
 struct SettingsView: View {
-    let address: String
-    let username: String
-    let password: String
+  let address: String
+  let username: String
+  let password: String
 
-    let onSaveChanges: (String, String, String) -> Void
+  let onSaveChanges: (String, String, String) -> Void
 
-    var body: some View {
-        VStack {
-            EditServerView(
-                address: address,
-                username: username,
-                password: password,
-                onSaveChanges: onSaveChanges
-            )
-        }
+  var body: some View {
+    VStack {
+      EditServerView(
+        address: address,
+        username: username,
+        password: password,
+        onSaveChanges: onSaveChanges
+      )
     }
+  }
 }
 
 #Preview {
-    SettingsView(
-        address: "http://www.comixedproject.org:7171",
-        username: "reader@comixedproject.org",
-        password: "the!password",
-        onSaveChanges: { _, _, _ in }
-    )
+  SettingsView(
+    address: "http://www.comixedproject.org:7171",
+    username: "reader@comixedproject.org",
+    password: "the!password",
+    onSaveChanges: { _, _, _ in }
+  )
 }

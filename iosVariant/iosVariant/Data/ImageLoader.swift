@@ -24,66 +24,66 @@ private let TAG = "ImageLoader"
 
 @MainActor
 class ImageLoader: ObservableObject {
-    private var comicFilename: String = ""
-    private var pageFilename: String = ""
+  private var comicFilename: String = ""
+  private var pageFilename: String = ""
 
-    @Published var image: UIImage? = nil
+  @Published var image: UIImage? = nil
 
-    init(comicBook: ComicBook) {
-        self.comicFilename = comicBook.path
+  init(comicBook: ComicBook) {
+    self.comicFilename = comicBook.path
 
-        if comicBook.pages.count > 0 {
-            self.pageFilename = (comicBook.pages[0] as! ComicPage).filename
-            doLoadCover()
-        }
+    if comicBook.pages.count > 0 {
+      self.pageFilename = (comicBook.pages[0] as! ComicPage).filename
+      doLoadCover()
+    }
+  }
+
+  init(comicFilename: String, pageFileanme: String) {
+    self.comicFilename = comicFilename
+    self.pageFilename = pageFileanme
+    doLoadPage()
+  }
+
+  func loadPage(filename: String) {
+    self.pageFilename = filename
+    doLoadPage()
+  }
+
+  private func doLoadCover() {
+    Task {
+      Log().debug(
+        tag: TAG,
+        message:
+          "Loading cover image: \(self.comicFilename):\(self.pageFilename)"
+      )
+      let imageData = try await ArchiveAPI().loadCover(
+        comicFilename: self.comicFilename,
+        pageFilename: self.pageFilename
+      )
+
+      if imageData != nil {
+        self.image = imageData!.toUIImage()
+      }
     }
 
-    init(comicFilename: String, pageFileanme: String) {
-        self.comicFilename = comicFilename
-        self.pageFilename = pageFileanme
-        doLoadPage()
+  }
+
+  private func doLoadPage() {
+    Task {
+      Log().debug(
+        tag: TAG,
+        message:
+          "Loading page image: \(self.comicFilename):\(self.pageFilename)"
+      )
+      let imageData = try await ArchiveAPI().loadPage(
+        comicFilename: self.comicFilename,
+        pageFilename: self.pageFilename
+      )
+
+      if imageData != nil {
+        self.image = imageData!.toUIImage()
+      }
     }
 
-    func loadPage(filename: String) {
-        self.pageFilename = filename
-        doLoadPage()
-    }
-
-    private func doLoadCover() {
-        Task {
-            Log().debug(
-                tag: TAG,
-                message:
-                    "Loading cover image: \(self.comicFilename):\(self.pageFilename)"
-            )
-            let imageData = try await ArchiveAPI().loadCover(
-                comicFilename: self.comicFilename,
-                pageFilename: self.pageFilename
-            )
-
-            if imageData != nil {
-                self.image = imageData!.toUIImage()
-            }
-        }
-
-    }
-
-    private func doLoadPage() {
-        Task {
-            Log().debug(
-                tag: TAG,
-                message:
-                    "Loading page image: \(self.comicFilename):\(self.pageFilename)"
-            )
-            let imageData = try await ArchiveAPI().loadPage(
-                comicFilename: self.comicFilename,
-                pageFilename: self.pageFilename
-            )
-
-            if imageData != nil {
-                self.image = imageData!.toUIImage()
-            }
-        }
-
-    }
+  }
 }

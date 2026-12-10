@@ -17,55 +17,49 @@
  */
 
 import Foundation
-import KMPObservableViewModelSwiftUI
 import SwiftUI
 import shared
 
-private let TAG = "IOSApp"
+private let TAG = "iOSApp"
 
 @main
 struct iOSApp: App {
-    var variantViewModel: VariantViewModel
+  private let libraryDirectory: URL
 
-    var body: some Scene {
-        WindowGroup {
-            HomeView()
-                .environmentViewModel(variantViewModel)
-        }
+  var body: some Scene {
+    WindowGroup {
+      HomeView(libraryDirectory: libraryDirectory)
+    }
+  }
+
+  init() {
+    Log().info(tag: TAG, message: "Starting Variant")
+    Koin.start()
+
+    guard
+      let documentsDirectory = FileManager.default.urls(
+        for: .documentDirectory,
+        in: .userDomainMask
+      ).first
+    else {
+      fatalError("Unable to locate the Documents directory.")
     }
 
-    init() {
-        Koin.start()
+    let directory = documentsDirectory.appendingPathComponent("Variant")
+    Log().debug(tag: TAG, message: "Directory: \(directory)")
 
-        variantViewModel = Koin.instance.get()
-
-        guard
-            let rootDirectory = FileManager.default.urls(
-                for: .documentDirectory,
-                in: .userDomainMask
-            ).first
-        else {
-            Log().error(
-                tag: TAG,
-                message: "Failed to get document directory URL"
-            )
-            fatalError()
-        }
-        do {
-            let libraryDirectory = rootDirectory.appendingPathComponent(
-                "Variant"
-            )
-            try FileManager.default.createDirectory(
-                at: libraryDirectory,
-                withIntermediateDirectories: true,
-                attributes: nil
-            )
-            variantViewModel.setLibraryDirectory(
-                directory: libraryDirectory.path
-            )
-        } catch {
-            Log().error(tag: TAG, message: error.localizedDescription)
-            fatalError(error.localizedDescription)
-        }
+    do {
+      try FileManager.default.createDirectory(
+        at: directory,
+        withIntermediateDirectories: true,
+        attributes: nil
+      )
+    } catch {
+      fatalError(
+        "Unable to create the library directory: \(error.localizedDescription)"
+      )
     }
+
+    libraryDirectory = directory
+  }
 }

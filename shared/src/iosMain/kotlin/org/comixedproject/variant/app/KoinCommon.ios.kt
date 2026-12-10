@@ -22,6 +22,8 @@ import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.native.NativeSqliteDriver
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.darwin.Darwin
+import org.comixedproject.variant.catalog.CatalogCredentialStore
+import org.comixedproject.variant.catalog.IOSCatalogCredentialStore
 import org.comixedproject.variant.database.VariantDb
 import org.comixedproject.variant.opds.CatalogParser
 import org.comixedproject.variant.opds.CommonCatalogParserAdapter
@@ -34,4 +36,6 @@ actual val platformModule: Module = module {
   single<HttpClient> { HttpClient(Darwin) { expectSuccess = false } }
 
   single<CatalogParser> { CommonCatalogParserAdapter }
+
+  single<CatalogCredentialStore> { IOSCatalogCredentialStore() }
 }

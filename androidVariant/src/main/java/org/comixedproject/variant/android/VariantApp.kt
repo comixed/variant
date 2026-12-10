@@ -24,7 +24,9 @@ import android.content.SharedPreferences
 import org.comixedproject.variant.android.viewmodel.AndroidCatalogBrowsingViewModel
 import org.comixedproject.variant.app.VariantAppContext
 import org.comixedproject.variant.app.initKoin
+import org.comixedproject.variant.viewmodel.LibraryViewModel
 import org.koin.core.Koin
+import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 lateinit var koin: Koin
@@ -44,6 +46,8 @@ class VariantApp : Application() {
               single<SharedPreferences> {
                 get<Context>().getSharedPreferences("VariantApp", Context.MODE_PRIVATE)
               }
+
+              viewModel { LibraryViewModel() }
             }
         )
         .koin

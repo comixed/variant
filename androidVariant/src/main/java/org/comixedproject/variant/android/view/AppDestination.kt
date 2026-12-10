@@ -18,10 +18,43 @@
 
 package org.comixedproject.variant.android.view
 
+import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.ui.graphics.vector.ImageVector
 import org.comixedproject.variant.android.R
 
-enum class AppDestination(val icon: Int, val label: Int) {
-  COMICS(R.drawable.ic_comic_library, R.string.comicsDestinationLabel),
-  BROWSE(R.drawable.ic_browse_library, R.string.browseServerDestinationLabel),
-  SETTINGS(R.drawable.ic_settings, R.string.settingsDestinationLabel),
+enum class AppDestination(
+  val icon: ImageVector,
+  @StringRes val label: Int,
+  @StringRes val title: Int,
+  @StringRes val description: Int,
+) {
+  LIBRARY(
+    Icons.Outlined.MenuBook,
+    R.string.destination_library,
+    R.string.library_title,
+    R.string.library_description,
+  ),
+  DISCOVER(
+    Icons.Outlined.Explore,
+    R.string.destination_discover,
+    R.string.discover_title,
+    R.string.discover_description,
+  ),
+  DOWNLOADS(
+    Icons.Outlined.Download,
+    R.string.destination_downloads,
+    R.string.downloads_title,
+    R.string.downloads_description,
+  ),
+  SETTINGS(
+    Icons.Outlined.Settings,
+    R.string.destination_settings,
+    R.string.settings_title,
+    R.string.settings_description,
+  ),
 }

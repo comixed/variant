@@ -72,4 +72,33 @@ class UrlResolutionTest {
       CatalogUrlResolver.resolve(baseUrl, "../downloads/123.epub?token=abc#page"),
     )
   }
+
+  @Test
+  fun `resolve scheme relative URL`() {
+    assertEquals(
+      "https://other.example.com/catalog",
+      CatalogUrlResolver.resolve(baseUrl, "//other.example.com/catalog"),
+    )
+  }
+
+  @Test
+  fun `resolve query only reference`() {
+    assertEquals(
+      "https://example.com/catalog/books/123.json?page=2",
+      CatalogUrlResolver.resolve(baseUrl, "?page=2"),
+    )
+  }
+
+  @Test
+  fun `resolve fragment only reference`() {
+    assertEquals(
+      "https://example.com/catalog/books/123.json#section",
+      CatalogUrlResolver.resolve(baseUrl, "#section"),
+    )
+  }
+
+  @Test
+  fun `resolve empty reference`() {
+    assertEquals(baseUrl, CatalogUrlResolver.resolve(baseUrl, ""))
+  }
 }

@@ -18,8 +18,8 @@
 
 import shared
 
-extension DirectoryEntry : @retroactive Identifiable {
-    public var id: String {
-        self.directoryId
-    }
+extension DirectoryEntry: @retroactive Identifiable {
+  public var id: String {
+    self.directoryId
+  }
 }

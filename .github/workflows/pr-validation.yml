@@ -102,8 +102,20 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Boot iPad Simulator
+        run: |
+          SIMULATOR_ID=$(xcrun simctl list devices available --json | jq -r '.devices[][] | select(.name == "iPad mini (A17 Pro)") | .udid' | head -n 1)
+          if [ -z "$SIMULATOR_ID" ]; then
+            echo "No available iPad mini (A17 Pro) simulator found"
+            exit 1
+          fi
+          xcrun simctl boot "$SIMULATOR_ID"
+          xcrun simctl bootstatus "$SIMULATOR_ID" -b
+          echo "SIMULATOR_ID=$SIMULATOR_ID" >> "$GITHUB_ENV"
+
       - name: Run shared iOS Simulator tests
         run: |
           ./gradlew \
             --no-daemon \
-            :shared:iosSimulatorArm64Test
+            :shared:iosSimulatorArm64Test \
+            --device="$SIMULATOR_ID"
