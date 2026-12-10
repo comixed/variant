@@ -23,91 +23,91 @@ import shared
 private let TAG = "ComicBooksView"
 
 struct ComicBooksView: View {
-    let comicBook: ComicBook?
-    let comicBookList: [ComicBook]
-    let selectionMode: Bool
-    let selectionList: [String]
+  let comicBook: ComicBook?
+  let comicBookList: [ComicBook]
+  let selectionMode: Bool
+  let selectionList: [String]
 
-    var onSetSelectionMode: (Bool) -> Void
-    var onComicClicked: (ComicBook?) -> Void
-    var onDeleteComics: () -> Void
+  var onSetSelectionMode: (Bool) -> Void
+  var onComicClicked: (ComicBook?) -> Void
+  var onDeleteComics: () -> Void
 
-    var body: some View {
-        if comicBook != nil {
-            ReadingView(
-                comicBook: comicBook!,
-                onStopReading: { onComicClicked(nil) }
-            )
-        } else {
-            NavigationStack {
-                ComicBookListView(
-                    comicBookList: comicBookList,
-                    selectionList: selectionList,
-                    onClick: { comicBook in onComicClicked(comicBook) }
-                )
-                .toolbar {
-                    ToolbarItemGroup(placement: .bottomBar) {
-                        if selectionMode {
-                            Button {
-                                onSetSelectionMode(false)
-                            } label: {
-                                Image("selection_mode_on")
-                            }
+  var body: some View {
+    if comicBook != nil {
+      ReadingView(
+        comicBook: comicBook!,
+        onStopReading: { onComicClicked(nil) }
+      )
+    } else {
+      NavigationStack {
+        ComicBookListView(
+          comicBookList: comicBookList,
+          selectionList: selectionList,
+          onClick: { comicBook in onComicClicked(comicBook) }
+        )
+        .toolbar {
+          ToolbarItemGroup(placement: .bottomBar) {
+            if selectionMode {
+              Button {
+                onSetSelectionMode(false)
+              } label: {
+                Image("selection_mode_on")
+              }
 
-                            Button {
-                                onDeleteComics()
-                            } label: {
-                                Image("delete_selections")
-                            }
-                            .disabled(selectionList.isEmpty)
-                        } else {
-                            Button {
-                                onSetSelectionMode(true)
-                            } label: {
-                                Image("selection_mode_off")
-                            }
-                        }
-
-                        Spacer()
-                    }
-                }
+              Button {
+                onDeleteComics()
+              } label: {
+                Image("delete_selections")
+              }
+              .disabled(selectionList.isEmpty)
+            } else {
+              Button {
+                onSetSelectionMode(true)
+              } label: {
+                Image("selection_mode_off")
+              }
             }
+
+            Spacer()
+          }
         }
+      }
     }
+  }
 }
 
 #Preview {
-    ComicBooksView(
-        comicBook: nil,
-        comicBookList: COMIC_BOOK_LIST,
-        selectionMode: false,
-        selectionList: [],
-        onSetSelectionMode: { _ in },
-        onComicClicked: { _ in },
-        onDeleteComics: {}
-    )
+  ComicBooksView(
+    comicBook: nil,
+    comicBookList: COMIC_BOOK_LIST,
+    selectionMode: false,
+    selectionList: [],
+    onSetSelectionMode: { _ in },
+    onComicClicked: { _ in },
+    onDeleteComics: {}
+  )
 }
 
 #Preview("selection mode on") {
-    ComicBooksView(
-        comicBook: nil,
-        comicBookList: COMIC_BOOK_LIST,
-        selectionMode: true,
-        selectionList: [COMIC_BOOK_LIST[0].path],
-        onSetSelectionMode: { _ in },
-        onComicClicked: { _ in },
-        onDeleteComics: {}
-    )
+  ComicBooksView(
+    comicBook: nil,
+    comicBookList: COMIC_BOOK_LIST,
+    selectionMode: true,
+    selectionList: [COMIC_BOOK_LIST[0].path],
+    onSetSelectionMode: { _ in },
+    onComicClicked: { _ in },
+    onDeleteComics: {}
+  )
 }
 
 #Preview("selection mode on no selections") {
-    ComicBooksView(
-        comicBook: nil,
-        comicBookList: COMIC_BOOK_LIST,
-        selectionMode: true,
-        selectionList: [],
-        onSetSelectionMode: { _ in },
-        onComicClicked: { _ in },
-        onDeleteComics: {}
-    )
+  ComicBooksView(
+    comicBook: nil,
+    comicBookList: COMIC_BOOK_LIST,
+    selectionMode: true,
+    selectionList: [],
+    onSetSelectionMode: { _ in },
+    onComicClicked: { _ in },
+    onDeleteComics: {}
+  )
 }

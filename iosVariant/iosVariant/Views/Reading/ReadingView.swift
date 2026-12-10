@@ -23,18 +23,18 @@ import shared
 private let TAG = "ReadingView"
 
 struct ReadingView: View {
-    let comicBook: ComicBook
+  let comicBook: ComicBook
 
-    var onStopReading: () -> Void
+  var onStopReading: () -> Void
 
-    var body: some View {
-        PageNavigationView(
-            comicBook: self.comicBook,
-            onStopReading: { onStopReading() }
-        )
-    }
+  var body: some View {
+    PageNavigationView(
+      comicBook: self.comicBook,
+      onStopReading: { onStopReading() }
+    )
+  }
 }
 
 #Preview {
-    ReadingView(comicBook: COMIC_BOOK_LIST[0], onStopReading: {})
+  ReadingView(comicBook: COMIC_BOOK_LIST[0], onStopReading: {})
 }

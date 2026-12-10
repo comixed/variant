@@ -23,72 +23,72 @@ import shared
 private let TAG = "ComicBookListItemView"
 
 struct ComicBookListItemView: View {
-    @ObservedObject var imageLoader: ImageLoader
+  @ObservedObject var imageLoader: ImageLoader
 
-    let comicBook: ComicBook
-    let selected: Bool
+  let comicBook: ComicBook
+  let selected: Bool
 
-    var onClick: (ComicBook) -> Void
+  var onClick: (ComicBook) -> Void
 
-    init(
-        comicBook: ComicBook,
-        selected: Bool,
-        onClick: @escaping (ComicBook) -> Void
-    ) {
-        self.comicBook = comicBook
-        self.selected = selected
-        self.onClick = onClick
-        self.imageLoader = ImageLoader(comicBook: comicBook)
+  init(
+    comicBook: ComicBook,
+    selected: Bool,
+    onClick: @escaping (ComicBook) -> Void
+  ) {
+    self.comicBook = comicBook
+    self.selected = selected
+    self.onClick = onClick
+    self.imageLoader = ImageLoader(comicBook: comicBook)
+  }
+
+  var borderWidth: CGFloat {
+    if selected {
+      return 5
+    } else {
+      return 0
     }
+  }
 
-    var borderWidth: CGFloat {
-        if selected {
-            return 5
-        } else {
-            return 0
-        }
+  var body: some View {
+    VStack(alignment: .leading) {
+      if imageLoader.image != nil {
+        Image(uiImage: imageLoader.image!)
+          .resizable()
+          .scaledToFit()
+          .frame(width: 128)
+      } else {
+        Image(systemName: "placeholdertext.fill")
+          .resizable()
+          .scaledToFit()
+          .frame(width: 128)
+      }
+
+      Text(MetadataAPI().displayableTitle(comicBook: comicBook))
+        .font(.subheadline)
+        .lineLimit(1)
+        .clipped()
     }
-
-    var body: some View {
-        VStack(alignment: .leading) {
-            if imageLoader.image != nil {
-                Image(uiImage: imageLoader.image!)
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 128)
-            } else {
-                Image(systemName: "placeholdertext.fill")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: 128)
-            }
-
-            Text(MetadataAPI().displayableTitle(comicBook: comicBook))
-                .font(.subheadline)
-                .lineLimit(1)
-                .clipped()
-        }
-        .onTapGesture {
-            Log().debug(tag: TAG, message: "Comic book item tapped")
-            onClick(self.comicBook)
-        }
-        .padding()
-        .border(.red, width: borderWidth)
+    .onTapGesture {
+      Log().debug(tag: TAG, message: "Comic book item tapped")
+      onClick(self.comicBook)
     }
+    .padding()
+    .border(.red, width: borderWidth)
+  }
 }
 
 #Preview {
-    ComicBookListItemView(
-        comicBook: COMIC_BOOK_LIST[0],
-        selected: false,
-        onClick: { _ in }
-    )
+  ComicBookListItemView(
+    comicBook: COMIC_BOOK_LIST[0],
+    selected: false,
+    onClick: { _ in }
+  )
 }
 
 #Preview("selected") {
-    ComicBookListItemView(
-        comicBook: COMIC_BOOK_LIST[0],
-        selected: true,
-        onClick: { _ in }
-    )
+  ComicBookListItemView(
+    comicBook: COMIC_BOOK_LIST[0],
+    selected: true,
+    onClick: { _ in }
+  )
 }

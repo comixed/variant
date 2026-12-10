@@ -24,6 +24,8 @@ import com.russhwolf.settings.Settings
 import com.russhwolf.settings.SharedPreferencesSettings
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
+import org.comixedproject.variant.catalog.AndroidCatalogCredentialStore
+import org.comixedproject.variant.catalog.CatalogCredentialStore
 import org.comixedproject.variant.database.VariantDb
 import org.comixedproject.variant.opds.CatalogParser
 import org.comixedproject.variant.opds.ReadiumCatalogParserAdapter
@@ -38,4 +40,6 @@ actual val platformModule: Module = module {
   single<HttpClient> { HttpClient(Android) { expectSuccess = false } }
 
   single<CatalogParser> { ReadiumCatalogParserAdapter }
+
+  single<CatalogCredentialStore> { AndroidCatalogCredentialStore(get()) }
 }

@@ -18,11 +18,14 @@
 
 package org.comixedproject.variant.app
 
+import org.comixedproject.variant.catalog.CatalogConfigurationRepository
+import org.comixedproject.variant.catalog.CatalogConnectionService
 import org.comixedproject.variant.catalog.CatalogRepository
 import org.comixedproject.variant.database.CatalogCache
 import org.comixedproject.variant.database.CatalogResponseStore
 import org.comixedproject.variant.database.DatabaseHelper
 import org.comixedproject.variant.database.repository.DirectoryRepository
+import org.comixedproject.variant.viewmodel.LibraryViewModel
 import org.comixedproject.variant.viewmodel.VariantViewModel
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
@@ -38,9 +41,14 @@ object Modules {
   val repositories = module {
     factory { DirectoryRepository(get()) }
     factory { CatalogRepository(get(), get(), get()) }
+    single { CatalogConfigurationRepository(get()) }
+    single { CatalogConnectionService(get(), get()) }
   }
 
-  val viewModels = module { factory { VariantViewModel(get(), get()) } }
+  val viewModels = module {
+    factory { VariantViewModel(get(), get()) }
+    factory { LibraryViewModel() }
+  }
 }
 
 expect val platformModule: Module

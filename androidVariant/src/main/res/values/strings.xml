@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="destination_library">Library</string>
+    <string name="destination_discover">Discover</string>
+    <string name="destination_downloads">Downloads</string>
+    <string name="destination_settings">Settings</string>
+    <string name="library_title">Your Library</string>
+    <string name="library_description">Your comics, ready to read.</string>
+    <string name="discover_title">Discover</string>
+    <string name="discover_description">Browse and explore your connected catalogs.</string>
+    <string name="downloads_title">Downloads</string>
+    <string name="downloads_description">Manage your downloads and offline comics.</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_description">Manage your app preferences and catalog connections.</string>
     <string name="serverUrlLabel">The server address...</string>
     <string name="serverUsernameLabel">Your username...</string>
     <string name="serverPasswordLabel">Your password...</string>

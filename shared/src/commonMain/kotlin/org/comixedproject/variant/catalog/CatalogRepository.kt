@@ -21,9 +21,13 @@ package org.comixedproject.variant.catalog
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
+import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.URLBuilder
 import io.ktor.http.isSuccess
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlinx.coroutines.CancellationException
@@ -32,8 +36,11 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
 import org.comixedproject.variant.database.CatalogCacheEntry
 import org.comixedproject.variant.database.CatalogResponseStore
+import org.comixedproject.variant.model.catalog.CatalogConnection
+import org.comixedproject.variant.model.catalog.CatalogCredentials
 import org.comixedproject.variant.model.catalog.CatalogFeed
 import org.comixedproject.variant.opds.CatalogParser
+import org.comixedproject.variant.opds.CatalogUrlResolver
 
 class CatalogRepository(
   private val httpClient: HttpClient,
@@ -44,29 +51,27 @@ class CatalogRepository(
   fun loadCachedCatalog(catalogUrl: String): CatalogFeed? =
     cache.find(catalogUrl)?.let(::parseCached)
 
-  suspend fun loadCatalog(catalogUrl: String, forceRefresh: Boolean = false): CatalogFeed {
+  suspend fun loadCatalog(catalogUrl: String, forceRefresh: Boolean = false): CatalogFeed =
+    loadCatalogInternal(catalogUrl, forceRefresh, null)
+
+  suspend fun loadCatalog(
+    connection: CatalogConnection,
+    catalogUrl: String = connection.configuration.rootUrl,
+    forceRefresh: Boolean = false,
+  ): CatalogFeed = loadCatalogInternal(catalogUrl, forceRefresh, connection)
+
+  private suspend fun loadCatalogInternal(
+    catalogUrl: String,
+    forceRefresh: Boolean,
+    connection: CatalogConnection?,
+  ): CatalogFeed {
     val cached = cache.find(catalogUrl)
 
     if (!forceRefresh && cached != null && isFresh(cached, clock.now())) {
       return parseCached(cached)
     }
 
-    val response =
-      try {
-        httpClient.get(catalogUrl) {
-          headers.append(HttpHeaders.Accept, "application/opds+json")
-          headers.append(HttpHeaders.Accept, "application/atom+xml")
-          headers.append(HttpHeaders.Accept, "application/json")
-          headers.append(HttpHeaders.Accept, "application/xml")
-
-          cached?.etag?.let { headers.append(HttpHeaders.IfNoneMatch, it) }
-          cached?.lastModified?.let { headers.append(HttpHeaders.IfModifiedSince, it) }
-        }
-      } catch (exception: CancellationException) {
-        throw exception
-      } catch (exception: Exception) {
-        throw CatalogNetworkException(catalogUrl, exception)
-      }
+    val response = executeGet(catalogUrl, cached, connection)
 
     val fetchedAt = clock.now().toEpochMilliseconds()
 
@@ -93,19 +98,10 @@ class CatalogRepository(
       throw CatalogHttpException(catalogUrl, response.status.value)
     }
 
-    val bytes =
-      try {
-        response.body<ByteArray>()
-      } catch (exception: CancellationException) {
-        throw exception
-      } catch (exception: Exception) {
-        throw CatalogNetworkException(catalogUrl, exception)
-      }
-
     val entry =
       CatalogCacheEntry(
         url = catalogUrl,
-        responseBody = bytes,
+        responseBody = response.body,
         fetchedAt = fetchedAt,
         etag = response.headers[HttpHeaders.ETag],
         lastModified = response.headers[HttpHeaders.LastModified],
@@ -124,6 +120,96 @@ class CatalogRepository(
 
     return feed
   }
+
+  private suspend fun executeGet(
+    catalogUrl: String,
+    cached: CatalogCacheEntry?,
+    connection: CatalogConnection?,
+  ): CatalogHttpResponse {
+    val client = httpClient.config { followRedirects = false }
+
+    try {
+      var currentUrl = catalogUrl
+      var redirectCount = 0
+
+      while (true) {
+        val response =
+          client.get(currentUrl) {
+            headers.append(HttpHeaders.Accept, "application/opds+json")
+            headers.append(HttpHeaders.Accept, "application/atom+xml")
+            headers.append(HttpHeaders.Accept, "application/json")
+            headers.append(HttpHeaders.Accept, "application/xml")
+
+            if (redirectCount == 0) {
+              cached?.etag?.let { headers.append(HttpHeaders.IfNoneMatch, it) }
+              cached?.lastModified?.let { headers.append(HttpHeaders.IfModifiedSince, it) }
+            }
+
+            val credentials = connection?.credentials
+            if (credentials != null && sameOrigin(connection.configuration.rootUrl, currentUrl)) {
+              headers.append(HttpHeaders.Authorization, basicAuthorization(credentials))
+            }
+          }
+
+        val bytes = response.body<ByteArray>()
+        if (!response.status.isRedirect()) {
+          return CatalogHttpResponse(response.status, response.headers, bytes)
+        }
+
+        val location =
+          response.headers[HttpHeaders.Location]
+            ?: return CatalogHttpResponse(response.status, response.headers, bytes)
+
+        if (redirectCount >= MAX_REDIRECTS) {
+          throw IllegalStateException("Catalog request exceeded the redirect limit")
+        }
+
+        currentUrl = CatalogUrlResolver.resolve(currentUrl, location)
+        redirectCount++
+      }
+    } catch (exception: CancellationException) {
+      throw exception
+    } catch (exception: Exception) {
+      throw CatalogNetworkException(catalogUrl, exception)
+    } finally {
+      client.close()
+    }
+  }
+
+  private fun sameOrigin(firstUrl: String, secondUrl: String): Boolean =
+    origin(firstUrl) == origin(secondUrl)
+
+  private fun origin(url: String): Origin {
+    val builder = URLBuilder(url)
+    val port = if (builder.port == 0) builder.protocol.defaultPort else builder.port
+    return Origin(
+      scheme = builder.protocol.name.lowercase(),
+      host = builder.host.lowercase(),
+      port = port,
+    )
+  }
+
+  @OptIn(ExperimentalEncodingApi::class)
+  private fun basicAuthorization(credentials: CatalogCredentials): String {
+    val encoded =
+      Base64.encode("${credentials.username}:${credentials.password}".encodeToByteArray())
+    return "Basic $encoded"
+  }
+
+  private fun HttpStatusCode.isRedirect(): Boolean =
+    this == HttpStatusCode.MovedPermanently ||
+      this == HttpStatusCode.Found ||
+      this == HttpStatusCode.SeeOther ||
+      this == HttpStatusCode.TemporaryRedirect ||
+      this == HttpStatusCode.PermanentRedirect
+
+  private data class Origin(val scheme: String, val host: String, val port: Int)
+
+  private data class CatalogHttpResponse(
+    val status: HttpStatusCode,
+    val headers: Headers,
+    val body: ByteArray,
+  )
 
   private fun parseCached(entry: CatalogCacheEntry): CatalogFeed =
     parse(entry.responseBody, entry.url)
@@ -207,5 +293,6 @@ class CatalogRepository(
 
   private companion object {
     const val MAX_CACHE_AGE_MILLIS = 7L * 24 * 60 * 60 * 1000
+    const val MAX_REDIRECTS = 10
   }
 }

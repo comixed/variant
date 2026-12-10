@@ -23,100 +23,100 @@ import shared
 private let TAG = "EditServerView"
 
 struct EditServerView: View {
-    let address: String
-    let username: String
-    let password: String
+  let address: String
+  let username: String
+  let password: String
 
-    var onSaveChanges: (String, String, String) -> Void
+  var onSaveChanges: (String, String, String) -> Void
 
-    @State private var addressValue: String = ""
-    @State private var usernameValue: String = ""
-    @State private var passwordValue: String = ""
+  @State private var addressValue: String = ""
+  @State private var usernameValue: String = ""
+  @State private var passwordValue: String = ""
 
-    init(
-        address: String,
-        username: String,
-        password: String,
-        onSaveChanges: @escaping (String, String, String) -> Void
-    ) {
-        self.address = address
-        self.username = username
-        self.password = password
-        self.onSaveChanges = onSaveChanges
+  init(
+    address: String,
+    username: String,
+    password: String,
+    onSaveChanges: @escaping (String, String, String) -> Void
+  ) {
+    self.address = address
+    self.username = username
+    self.password = password
+    self.onSaveChanges = onSaveChanges
 
-        _addressValue = State(initialValue: address)
-        _usernameValue = State(initialValue: username)
-        _passwordValue = State(initialValue: password)
+    _addressValue = State(initialValue: address)
+    _usernameValue = State(initialValue: username)
+    _passwordValue = State(initialValue: password)
 
-        self.onSaveChanges = onSaveChanges
-    }
+    self.onSaveChanges = onSaveChanges
+  }
 
-    var body: some View {
-        NavigationView {
-            VStack {
-                Section(header: Text("Server Details").font(.headline)) {
-                    TextField(
-                        String(
-                            localized: "edit-server.label.server-address",
-                            defaultValue: "Server address"
-                        ),
-                        text: $addressValue
-                    )
-                    .keyboardType(.URL)
-                    .textContentType(.URL)
-                    .disableAutocorrection(true)
-                    .autocapitalization(.none)
-                }
+  var body: some View {
+    NavigationView {
+      VStack {
+        Section(header: Text("Server Details").font(.headline)) {
+          TextField(
+            String(
+              localized: "edit-server.label.server-address",
+              defaultValue: "Server address"
+            ),
+            text: $addressValue
+          )
+          .keyboardType(.URL)
+          .textContentType(.URL)
+          .disableAutocorrection(true)
+          .autocapitalization(.none)
+        }
 
-                Section(
-                    header: Text(
-                        String(
-                            localized: "edit-server.header.account-details",
-                            defaultValue: "Account Details"
-                        )
-                    ).font(.headline)
-                ) {
-                    TextField(
-                        String(
-                            localized: "edit-server.label.username",
-                            defaultValue: "Username"
-                        ),
-                        text: $usernameValue
-                    )
-                    .textContentType(.emailAddress)
-                    .disableAutocorrection(true)
-                    .autocapitalization(.none)
-                    SecureField(
-                        String(
-                            localized: "edit-server.label.password",
-                            defaultValue: "Password"
-                        ),
-                        text: $passwordValue
-                    )
-                    .textContentType(.password)
-                    .disableAutocorrection(true)
-                    .autocapitalization(.none)
-                }
+        Section(
+          header: Text(
+            String(
+              localized: "edit-server.header.account-details",
+              defaultValue: "Account Details"
+            )
+          ).font(.headline)
+        ) {
+          TextField(
+            String(
+              localized: "edit-server.label.username",
+              defaultValue: "Username"
+            ),
+            text: $usernameValue
+          )
+          .textContentType(.emailAddress)
+          .disableAutocorrection(true)
+          .autocapitalization(.none)
+          SecureField(
+            String(
+              localized: "edit-server.label.password",
+              defaultValue: "Password"
+            ),
+            text: $passwordValue
+          )
+          .textContentType(.password)
+          .disableAutocorrection(true)
+          .autocapitalization(.none)
+        }
 
-                Spacer()
-            }
-            .padding()
-            .toolbar {
-                Button {
-                    onSaveChanges(addressValue, usernameValue, passwordValue)
-                } label: {
-                    Image("save")
-                }
-            }
-        }.navigationViewStyle(StackNavigationViewStyle())
-    }
+        Spacer()
+      }
+      .padding()
+      .toolbar {
+        Button {
+          onSaveChanges(addressValue, usernameValue, passwordValue)
+        } label: {
+          Image("save")
+        }
+      }
+    }.navigationViewStyle(StackNavigationViewStyle())
+  }
 }
 
 #Preview {
-    EditServerView(
-        address: "http://myserver.comixedproject.org:7171",
-        username: "reader@comixedproject.org",
-        password: "my!password",
-        onSaveChanges: { _, _, _ in }
-    )
+  EditServerView(
+    address: "http://myserver.comixedproject.org:7171",
+    username: "reader@comixedproject.org",
+    password: "my!password",
+    onSaveChanges: { _, _, _ in }
+  )
 }

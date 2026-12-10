@@ -23,6 +23,7 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockEngineConfig
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.get
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
@@ -41,6 +42,9 @@ import kotlinx.coroutines.test.setMain
 import org.comixedproject.variant.catalog.CatalogRepository
 import org.comixedproject.variant.database.CatalogCacheEntry
 import org.comixedproject.variant.database.CatalogResponseStore
+import org.comixedproject.variant.model.catalog.CatalogConfiguration
+import org.comixedproject.variant.model.catalog.CatalogConnection
+import org.comixedproject.variant.model.catalog.CatalogCredentials
 import org.comixedproject.variant.model.catalog.CatalogFeed
 import org.comixedproject.variant.model.catalog.CatalogLink
 import org.comixedproject.variant.opds.CatalogParser
@@ -76,7 +80,7 @@ class CatalogBrowsingViewModelTest {
   fun `loadCatalog loads root feed and clears history`() = runViewModelTest {
     val fixture = createViewModel()
 
-    fixture.viewModel.loadCatalog(ROOT_URL)
+    fixture.viewModel.loadCatalog(fixture.connection)
     advanceUntilIdle()
 
     val state = fixture.viewModel.state.value
@@ -95,7 +99,7 @@ class CatalogBrowsingViewModelTest {
   fun `followLink loads feed and records previous URL`() = runViewModelTest {
     val fixture = createViewModel()
 
-    fixture.viewModel.loadCatalog(ROOT_URL)
+    fixture.viewModel.loadCatalog(fixture.connection)
     advanceUntilIdle()
 
     fixture.viewModel.followLink(CatalogLink(href = SECOND_URL))
@@ -117,7 +121,7 @@ class CatalogBrowsingViewModelTest {
   fun `goBack restores previous feed`() = runViewModelTest {
     val fixture = createViewModel()
 
-    fixture.viewModel.loadCatalog(ROOT_URL)
+    fixture.viewModel.loadCatalog(fixture.connection)
     advanceUntilIdle()
 
     fixture.viewModel.followLink(CatalogLink(href = SECOND_URL))
@@ -142,7 +146,7 @@ class CatalogBrowsingViewModelTest {
   fun `goBack restores cached feed before starting forced refresh`() = runViewModelTest {
     val fixture = createViewModel()
 
-    fixture.viewModel.loadCatalog(ROOT_URL)
+    fixture.viewModel.loadCatalog(fixture.connection)
     advanceUntilIdle()
 
     fixture.viewModel.followLink(CatalogLink(href = SECOND_URL))
@@ -175,7 +179,7 @@ class CatalogBrowsingViewModelTest {
   fun `failed navigation preserves current feed and history`() = runViewModelTest {
     val fixture = createViewModel()
 
-    fixture.viewModel.loadCatalog(ROOT_URL)
+    fixture.viewModel.loadCatalog(fixture.connection)
     advanceUntilIdle()
 
     fixture.viewModel.followLink(CatalogLink(href = SECOND_URL))
@@ -201,7 +205,7 @@ class CatalogBrowsingViewModelTest {
   fun `failed refresh preserves current feed and history`() = runViewModelTest {
     val fixture = createViewModel()
 
-    fixture.viewModel.loadCatalog(ROOT_URL)
+    fixture.viewModel.loadCatalog(fixture.connection)
     advanceUntilIdle()
 
     fixture.viewModel.followLink(CatalogLink(href = SECOND_URL))
@@ -228,7 +232,7 @@ class CatalogBrowsingViewModelTest {
   fun `successful refresh reloads current feed and preserves history`() = runViewModelTest {
     val fixture = createViewModel()
 
-    fixture.viewModel.loadCatalog(ROOT_URL)
+    fixture.viewModel.loadCatalog(fixture.connection)
     advanceUntilIdle()
 
     fixture.viewModel.followLink(CatalogLink(href = SECOND_URL))
@@ -256,7 +260,7 @@ class CatalogBrowsingViewModelTest {
   fun `followLink rejects templated links`() = runViewModelTest {
     val fixture = createViewModel()
 
-    fixture.viewModel.loadCatalog(ROOT_URL)
+    fixture.viewModel.loadCatalog(fixture.connection)
     advanceUntilIdle()
 
     fixture.viewModel.followLink(
@@ -275,7 +279,7 @@ class CatalogBrowsingViewModelTest {
   fun `reset clears browsing state`() = runViewModelTest {
     val fixture = createViewModel()
 
-    fixture.viewModel.loadCatalog(ROOT_URL)
+    fixture.viewModel.loadCatalog(fixture.connection)
     advanceUntilIdle()
 
     fixture.viewModel.followLink(CatalogLink(href = SECOND_URL))
@@ -288,8 +292,40 @@ class CatalogBrowsingViewModelTest {
     fixture.client.close()
   }
 
+  @Test
+  fun `navigation retains catalog authentication`() = runViewModelTest {
+    val fixture = createViewModel()
+    val expectedAuthorization = "Basic cmVhZGVyOnNlY3JldA=="
+
+    fixture.viewModel.loadCatalog(fixture.connection)
+    advanceUntilIdle()
+
+    fixture.viewModel.followLink(CatalogLink(href = SECOND_URL))
+    advanceUntilIdle()
+
+    fixture.viewModel.refresh()
+    advanceUntilIdle()
+
+    fixture.viewModel.goBack()
+    advanceUntilIdle()
+
+    assertEquals(listOf(ROOT_URL, SECOND_URL, SECOND_URL, ROOT_URL), fixture.requests)
+    assertEquals(
+      listOf<String?>(
+        expectedAuthorization,
+        expectedAuthorization,
+        expectedAuthorization,
+        expectedAuthorization,
+      ),
+      fixture.authorizations,
+    )
+
+    fixture.client.close()
+  }
+
   private fun TestScope.createViewModel(): Fixture {
     val requests = mutableListOf<String>()
+    val authorizations = mutableListOf<String?>()
     val requestFailure = RequestFailure()
 
     val engine =
@@ -300,6 +336,7 @@ class CatalogBrowsingViewModelTest {
           addHandler { request ->
             val url = request.url.toString()
             requests += url
+            authorizations += request.headers[HttpHeaders.Authorization]
 
             if (requestFailure.next) {
               requestFailure.next = false
@@ -331,7 +368,14 @@ class CatalogBrowsingViewModelTest {
         }
       }
 
+    val connection =
+      CatalogConnection(
+        configuration = CatalogConfiguration(name = "Test catalog", rootUrl = ROOT_URL),
+        credentials = CatalogCredentials(username = "reader", password = "secret"),
+      )
+
     return Fixture(
+      connection = connection,
       viewModel =
         CatalogBrowsingViewModel(
           CatalogRepository(client, parser, InMemoryCatalogResponseStore()),
@@ -339,14 +383,17 @@ class CatalogBrowsingViewModelTest {
         ),
       client = client,
       requests = requests,
+      authorizations = authorizations,
       requestFailure = requestFailure,
     )
   }
 
   private data class Fixture(
+    val connection: CatalogConnection,
     val viewModel: CatalogBrowsingViewModel,
     val client: HttpClient,
     val requests: MutableList<String>,
+    val authorizations: MutableList<String?>,
     val requestFailure: RequestFailure,
   )
 

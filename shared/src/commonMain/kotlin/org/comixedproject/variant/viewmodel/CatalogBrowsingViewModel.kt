@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses\>
+ * along with this program. If not, see <http://www.gnu.org/licenses>
  */
 
 package org.comixedproject.variant.viewmodel
@@ -32,6 +32,7 @@ import org.comixedproject.variant.catalog.CatalogHttpException
 import org.comixedproject.variant.catalog.CatalogNetworkException
 import org.comixedproject.variant.catalog.CatalogRepository
 import org.comixedproject.variant.catalog.InvalidCatalogException
+import org.comixedproject.variant.model.catalog.CatalogConnection
 import org.comixedproject.variant.model.catalog.CatalogLink
 
 class CatalogBrowsingViewModel(
@@ -44,9 +45,11 @@ class CatalogBrowsingViewModel(
   @NativeCoroutinesState val state: StateFlow<CatalogBrowsingState> = _state.asStateFlow()
 
   private var loadJob: Job? = null
+  private var activeConnection: CatalogConnection? = null
 
-  fun loadCatalog(url: String) {
-    navigate(url, Navigation.Root)
+  fun loadCatalog(connection: CatalogConnection) {
+    activeConnection = connection
+    navigate(connection.configuration.rootUrl, Navigation.Root)
   }
 
   fun refresh() {
@@ -93,14 +96,16 @@ class CatalogBrowsingViewModel(
   fun reset() {
     loadJob?.cancel()
     loadJob = null
+    activeConnection = null
     _state.value = CatalogBrowsingState()
   }
 
   private fun refreshInBackground(url: String) {
+    val connection = activeConnection ?: return
     loadJob =
       scope.launch {
         try {
-          val feed = catalogRepository.loadCatalog(url, forceRefresh = true)
+          val feed = catalogRepository.loadCatalog(connection, url, forceRefresh = true)
           currentCoroutineContext().ensureActive()
 
           val currentState = _state.value
@@ -116,6 +121,7 @@ class CatalogBrowsingViewModel(
   }
 
   private fun navigate(url: String, navigation: Navigation) {
+    val connection = activeConnection ?: return
     loadJob?.cancel()
 
     loadJob =
@@ -124,7 +130,11 @@ class CatalogBrowsingViewModel(
 
         try {
           val feed =
-            catalogRepository.loadCatalog(url, forceRefresh = navigation == Navigation.Refresh)
+            catalogRepository.loadCatalog(
+              connection,
+              url,
+              forceRefresh = navigation == Navigation.Refresh,
+            )
           currentCoroutineContext().ensureActive()
 
           val previousState = _state.value
