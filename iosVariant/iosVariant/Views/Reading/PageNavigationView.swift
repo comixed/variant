@@ -23,146 +23,146 @@ import shared
 private let TAG = "PageNavigationView"
 
 struct PageNavigationView: View {
-    @ObservedObject var imageLoader: ImageLoader
-    @State var paageFilename = ""
-    @State var currentPage = 0.0
-    @State var showPageOverlay = false
+  @ObservedObject var imageLoader: ImageLoader
+  @State var paageFilename = ""
+  @State var currentPage = 0.0
+  @State var showPageOverlay = false
 
-    let comicBook: ComicBook
-    var totalPages = 0
-    var onStopReading: () -> Void
+  let comicBook: ComicBook
+  var totalPages = 0
+  var onStopReading: () -> Void
 
-    var pageFilename: String {
-        return (self.comicBook.pages[Int(currentPage)] as! ComicPage).filename
-    }
+  var pageFilename: String {
+    return (self.comicBook.pages[Int(currentPage)] as! ComicPage).filename
+  }
 
-    init(
-        comicBook: ComicBook,
-        onStopReading: @escaping () -> Void
-    ) {
-        self.comicBook = comicBook
-        self.totalPages = comicBook.pages.count
-        self.onStopReading = onStopReading
+  init(
+    comicBook: ComicBook,
+    onStopReading: @escaping () -> Void
+  ) {
+    self.comicBook = comicBook
+    self.totalPages = comicBook.pages.count
+    self.onStopReading = onStopReading
 
-        self.imageLoader = ImageLoader(
-            comicFilename: comicBook.path,
-            pageFileanme: (comicBook.pages[Int(0)] as! ComicPage).filename
-        )
-    }
+    self.imageLoader = ImageLoader(
+      comicFilename: comicBook.path,
+      pageFileanme: (comicBook.pages[Int(0)] as! ComicPage).filename
+    )
+  }
 
-    var maxPage: Int {
-        return self.comicBook.pages.count - 1
-    }
+  var maxPage: Int {
+    return self.comicBook.pages.count - 1
+  }
 
-    func loadPage() {
-        let filename =
-            (self.comicBook.pages[Int(self.currentPage)] as! ComicPage).filename
-        self.imageLoader.loadPage(filename: filename)
-    }
+  func loadPage() {
+    let filename =
+      (self.comicBook.pages[Int(self.currentPage)] as! ComicPage).filename
+    self.imageLoader.loadPage(filename: filename)
+  }
 
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading) {
-                    if showPageOverlay {
-                        VStack(alignment: .center) {
-                            Text(self.comicBook.filename).font(.headline).frame(
-                                maxWidth: .infinity
-                            )
-                            Text(pageFilename).font(.subheadline).frame(
-                                maxWidth: .infinity
-                            )
-                        }
-                        HStack(alignment: .center) {
-                            Button {
-                                self.currentPage = self.currentPage - 1
-                                Log().info(
-                                    tag: TAG,
-                                    message:
-                                        "Going back to page \(self.currentPage) of \(self.totalPages)"
-                                )
-                                loadPage()
-                            } label: {
-                                Image("previous_page")
-                            }
-                            .disabled(self.currentPage == 0)
-
-                            Slider(
-                                value: $currentPage,
-                                in: 0...Double(maxPage),
-                                step: 1,
-                                onEditingChanged: { editing in
-                                    if !editing {
-                                        Log().debug(
-                                            tag: TAG,
-                                            message:
-                                                "Going to page \(self.currentPage)"
-                                        )
-                                        loadPage()
-                                    }
-                                }
-                            )
-
-                            Button {
-                                self.currentPage = self.currentPage + 1
-                                Log().info(
-                                    tag: TAG,
-                                    message:
-                                        "Going forward to page \(self.currentPage) of \(self.totalPages)"
-                                )
-                                loadPage()
-                            } label: {
-                                Image("next_page")
-                            }
-                            .disabled(Int(currentPage) == (self.totalPages - 1))
-                        }
-                    }
-
-                    if imageLoader.image != nil {
-                        Image(uiImage: imageLoader.image!)
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                            .onTapGesture {
-                                Log().debug(
-                                    tag: TAG,
-                                    message: "Comic page tapped"
-                                )
-                                self.showPageOverlay = !self.showPageOverlay
-                            }
-                    } else {
-                        Image(systemName: "placeholdertext.fill")
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                    }
-                }
-                .toolbar {
-                    if showPageOverlay {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button("Close") {
-                                Log().info(
-                                    tag: TAG,
-                                    message: "Closing comic book"
-                                )
-                                onStopReading()
-                            }
-                        }
-                    }
-                }
+  var body: some View {
+    NavigationStack {
+      ScrollView {
+        VStack(alignment: .leading) {
+          if showPageOverlay {
+            VStack(alignment: .center) {
+              Text(self.comicBook.filename).font(.headline).frame(
+                maxWidth: .infinity
+              )
+              Text(pageFilename).font(.subheadline).frame(
+                maxWidth: .infinity
+              )
             }
+            HStack(alignment: .center) {
+              Button {
+                self.currentPage = self.currentPage - 1
+                Log().info(
+                  tag: TAG,
+                  message:
+                    "Going back to page \(self.currentPage) of \(self.totalPages)"
+                )
+                loadPage()
+              } label: {
+                Image("previous_page")
+              }
+              .disabled(self.currentPage == 0)
+
+              Slider(
+                value: $currentPage,
+                in: 0...Double(maxPage),
+                step: 1,
+                onEditingChanged: { editing in
+                  if !editing {
+                    Log().debug(
+                      tag: TAG,
+                      message:
+                        "Going to page \(self.currentPage)"
+                    )
+                    loadPage()
+                  }
+                }
+              )
+
+              Button {
+                self.currentPage = self.currentPage + 1
+                Log().info(
+                  tag: TAG,
+                  message:
+                    "Going forward to page \(self.currentPage) of \(self.totalPages)"
+                )
+                loadPage()
+              } label: {
+                Image("next_page")
+              }
+              .disabled(Int(currentPage) == (self.totalPages - 1))
+            }
+          }
+
+          if imageLoader.image != nil {
+            Image(uiImage: imageLoader.image!)
+              .resizable()
+              .aspectRatio(contentMode: .fill)
+              .onTapGesture {
+                Log().debug(
+                  tag: TAG,
+                  message: "Comic page tapped"
+                )
+                self.showPageOverlay = !self.showPageOverlay
+              }
+          } else {
+            Image(systemName: "placeholdertext.fill")
+              .resizable()
+              .aspectRatio(contentMode: .fill)
+          }
         }
+        .toolbar {
+          if showPageOverlay {
+            ToolbarItem(placement: .topBarLeading) {
+              Button("Close") {
+                Log().info(
+                  tag: TAG,
+                  message: "Closing comic book"
+                )
+                onStopReading()
+              }
+            }
+          }
+        }
+      }
     }
+  }
 }
 
 #Preview("normal") {
-    PageNavigationView(
-        comicBook: COMIC_BOOK_LIST[0],
-        onStopReading: {}
-    )
+  PageNavigationView(
+    comicBook: COMIC_BOOK_LIST[0],
+    onStopReading: {}
+  )
 }
 
 #Preview("withOverlay") {
-    PageNavigationView(
-        comicBook: COMIC_BOOK_LIST[0],
-        onStopReading: {}
-    )
+  PageNavigationView(
+    comicBook: COMIC_BOOK_LIST[0],
+    onStopReading: {}
+  )
 }

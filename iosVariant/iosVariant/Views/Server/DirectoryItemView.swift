@@ -22,25 +22,25 @@ import shared
 private let TAG = "DirectoryItemView"
 
 struct DirectoryItemView: View {
-    let entry: DirectoryEntry
+  let entry: DirectoryEntry
 
-    var onLoadDirectory: (String) -> Void
+  var onLoadDirectory: (String) -> Void
 
-    var body: some View {
-        VStack {
-            Text(entry.title)
-            Text(entry.filename)
-        }
-        .onTapGesture {
-            Log().info(tag: TAG, message: "Directory clicked: \(entry.path)")
-            onLoadDirectory(entry.path)
-        }
+  var body: some View {
+    VStack {
+      Text(entry.title)
+      Text(entry.filename)
     }
+    .onTapGesture {
+      Log().info(tag: TAG, message: "Directory clicked: \(entry.path)")
+      onLoadDirectory(entry.path)
+    }
+  }
 }
 
 #Preview {
-    DirectoryItemView(
-        entry: DIRECTORY_LIST.filter { $0.isDirectory }.first!,
-        onLoadDirectory: { _ in }
-    )
+  DirectoryItemView(
+    entry: DIRECTORY_LIST.filter { $0.isDirectory }.first!,
+    onLoadDirectory: { _ in }
+  )
 }

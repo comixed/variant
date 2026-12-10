@@ -34,6 +34,21 @@ public object ArchiveAPI {
   var cachedComic = ""
   val pageCache = ConcurrentMutableMap<String, ByteArray?>()
 
+  fun invalidateComic(comicFilename: String) {
+    val prefix = "$comicFilename:"
+
+    coverCache.block { cache ->
+      cache.keys.filter { it.startsWith(prefix) }.forEach { cache.remove(it) }
+    }
+
+    if (cachedComic == comicFilename) {
+      pageCache.clear()
+      cachedComic = ""
+    }
+
+    Log.debug(TAG, "Invalidated image caches for comic: $comicFilename")
+  }
+
   suspend fun loadComicBook(archive: File): ComicBook {
     val pages = mutableListOf<ComicPage>()
     var metadata = ComicBookMetadata()

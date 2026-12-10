@@ -34,6 +34,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.comixedproject.variant.database.CatalogCacheEntry
 import org.comixedproject.variant.database.CatalogResponseStore
+import org.comixedproject.variant.model.catalog.CatalogConfiguration
+import org.comixedproject.variant.model.catalog.CatalogConnection
+import org.comixedproject.variant.model.catalog.CatalogCredentials
 import org.comixedproject.variant.model.catalog.CatalogFeed
 import org.comixedproject.variant.opds.CatalogParser
 import org.comixedproject.variant.opds.CommonCatalogParserAdapter
@@ -456,6 +459,113 @@ class CatalogRepositoryTest {
       repository.loadCatalog(catalogUrl)
 
       assertEquals(1, requestCount)
+    } finally {
+      client.close()
+    }
+  }
+
+  @Test
+  fun `loadCatalog sends basic authentication to configured catalog origin`() = runTest {
+    var authorization: String? = null
+    val client =
+      HttpClient(
+        MockEngine { request ->
+          authorization = request.headers[HttpHeaders.Authorization]
+          respond(content = "<feed/>", status = HttpStatusCode.OK)
+        }
+      )
+    val connection =
+      CatalogConnection(
+        configuration = CatalogConfiguration(name = "Test", rootUrl = catalogUrl),
+        credentials = CatalogCredentials(username = "reader", password = "secret"),
+      )
+    val repository =
+      CatalogRepository(
+        client,
+        FakeCatalogParser { _, _ -> CatalogFeed(title = "Authenticated", href = catalogUrl) },
+        InMemoryCatalogResponseStore(),
+      )
+
+    try {
+      repository.loadCatalog(connection, catalogUrl)
+
+      assertEquals("Basic cmVhZGVyOnNlY3JldA==", authorization)
+    } finally {
+      client.close()
+    }
+  }
+
+  @Test
+  fun `loadCatalog does not send basic authentication to a different origin`() = runTest {
+    val externalUrl = "https://other.example.com/opds"
+    var authorization: String? = null
+    val client =
+      HttpClient(
+        MockEngine { request ->
+          authorization = request.headers[HttpHeaders.Authorization]
+          respond(content = "<feed/>", status = HttpStatusCode.OK)
+        }
+      )
+    val connection =
+      CatalogConnection(
+        configuration = CatalogConfiguration(name = "Test", rootUrl = catalogUrl),
+        credentials = CatalogCredentials(username = "reader", password = "secret"),
+      )
+    val repository =
+      CatalogRepository(
+        client,
+        FakeCatalogParser { _, _ -> CatalogFeed(title = "External", href = externalUrl) },
+        InMemoryCatalogResponseStore(),
+      )
+
+    try {
+      repository.loadCatalog(connection, externalUrl)
+
+      assertEquals(null, authorization)
+    } finally {
+      client.close()
+    }
+  }
+
+  @Test
+  fun `loadCatalog does not forward authentication across redirects`() = runTest {
+    val externalUrl = "https://other.example.com/opds"
+    val requests = mutableListOf<Pair<String, String?>>()
+    val client =
+      HttpClient(
+        MockEngine { request ->
+          requests.add(request.url.toString() to request.headers[HttpHeaders.Authorization])
+
+          if (request.url.toString() == catalogUrl) {
+            respond(
+              content = "",
+              status = HttpStatusCode.Found,
+              headers = headersOf(HttpHeaders.Location, externalUrl),
+            )
+          } else {
+            respond(content = "<feed/>", status = HttpStatusCode.OK)
+          }
+        }
+      )
+    val connection =
+      CatalogConnection(
+        configuration = CatalogConfiguration(name = "Test", rootUrl = catalogUrl),
+        credentials = CatalogCredentials(username = "reader", password = "secret"),
+      )
+    val repository =
+      CatalogRepository(
+        client,
+        FakeCatalogParser { _, _ -> CatalogFeed(title = "External", href = externalUrl) },
+        InMemoryCatalogResponseStore(),
+      )
+
+    try {
+      repository.loadCatalog(connection, catalogUrl)
+
+      assertEquals(
+        listOf(catalogUrl to "Basic cmVhZGVyOnNlY3JldA==", externalUrl to null),
+        requests,
+      )
     } finally {
       client.close()
     }

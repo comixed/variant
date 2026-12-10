@@ -23,45 +23,45 @@ import shared
 private let TAG = "ComicBookListView"
 
 struct ComicBookListView: View {
-    let comicBookList: [ComicBook]
-    let selectionList: [String]
+  let comicBookList: [ComicBook]
+  let selectionList: [String]
 
-    let columns = [GridItem(.adaptive(minimum: 128))]
+  let columns = [GridItem(.adaptive(minimum: 128))]
 
-    var onClick: (ComicBook) -> Void
+  var onClick: (ComicBook) -> Void
 
-    var comicBookCount: Int { return comicBookList.count }
+  var comicBookCount: Int { return comicBookList.count }
 
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                LazyVGrid(columns: columns, spacing: 20) {
-                    ForEach(comicBookList, id: \.path) { comicBook in
-                        ComicBookListItemView(
-                            comicBook: comicBook,
-                            selected: selectionList.contains(comicBook.path),
-                            onClick: { comicBook in
-                                onClick(comicBook)
-                            }
-                        )
-                    }
-                }
-                .padding(.horizontal)
-            }
-            .navigationTitle(
-                String(
-                    localized: "comic-book-list-view.label.navigation-title",
-                    defaultValue: "\(comicBookCount) Comic Books", table: "Translations"
-                )
+  var body: some View {
+    NavigationStack {
+      ScrollView {
+        LazyVGrid(columns: columns, spacing: 20) {
+          ForEach(comicBookList, id: \.path) { comicBook in
+            ComicBookListItemView(
+              comicBook: comicBook,
+              selected: selectionList.contains(comicBook.path),
+              onClick: { comicBook in
+                onClick(comicBook)
+              }
             )
+          }
         }
+        .padding(.horizontal)
+      }
+      .navigationTitle(
+        String(
+          localized: "comic-book-list-view.label.navigation-title",
+          defaultValue: "\(comicBookCount) Comic Books", table: "Translations"
+        )
+      )
     }
+  }
 }
 
 #Preview {
-    ComicBookListView(
-        comicBookList: COMIC_BOOK_LIST,
-        selectionList: [COMIC_BOOK_LIST[0].path],
-        onClick: { _ in }
-    )
+  ComicBookListView(
+    comicBookList: COMIC_BOOK_LIST,
+    selectionList: [COMIC_BOOK_LIST[0].path],
+    onClick: { _ in }
+  )
 }

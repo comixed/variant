@@ -22,122 +22,122 @@ import shared
 private let TAG = "FileItemView"
 
 struct FileItemView: View {
-    let entry: DirectoryEntry
-    let comicBookFiles: [String]
-    let downloadingState: [DownloadingState]
+  let entry: DirectoryEntry
+  let comicBookFiles: [String]
+  let downloadingState: [DownloadingState]
 
-    var onDownloadFile: (String, String) -> Void
+  var onDownloadFile: (String, String) -> Void
 
-    var downloaded: Bool {
-        return comicBookFiles.contains(entry.filename)
+  var downloaded: Bool {
+    return comicBookFiles.contains(entry.filename)
+  }
+
+  var downloading: Bool {
+    return downloadingState.map { $0.path }.contains(entry.path)
+  }
+
+  var downloadProgress: Double {
+    let state = downloadingState.filter { $0.path == entry.path }.first!
+    if state.total > 0 {
+      return Double(state.received) / Double(state.total)
+    } else {
+      return 0.0
     }
+  }
 
-    var downloading: Bool {
-        return downloadingState.map { $0.path }.contains(entry.path)
-    }
+  var fileSize: String {
+    return
+      "\(String(format: "%.1f", Double(entry.fileSize) / BYTES_PER_MB))"
+  }
 
-    var downloadProgress: Double {
-        let state = downloadingState.filter { $0.path == entry.path }.first!
-        if state.total > 0 {
-            return Double(state.received) / Double(state.total)
+  var body: some View {
+    HStack {
+      if downloaded {
+        Button {
+
+        } label: {
+          Image("downloaded_file")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 32)
+        }
+      } else if downloading {
+        Button {
+
+        } label: {
+          Image("downloading_file")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 32)
+        }
+      } else {
+        Button {
+          Log().info(
+            tag: TAG,
+            message: "Downloading file: \(entry.path)"
+          )
+          onDownloadFile(entry.path, entry.filename)
+        } label: {
+          Image("download_file")
+            .resizable()
+            .scaledToFit()
+            .frame(width: 32)
+        }
+      }
+
+      VStack(alignment: .leading) {
+        Text(entry.title)
+          .font(.headline)
+
+        if downloading {
+          HStack {
+            Text("\(fileSize) MB")
+            ProgressView(value: downloadProgress)
+          }
         } else {
-            return 0.0
+          Text(entry.filename)
+            .font(.subheadline)
         }
+      }
     }
-
-    var fileSize: String {
-        return
-            "\(String(format: "%.1f", Double(entry.fileSize) / BYTES_PER_MB))"
-    }
-
-    var body: some View {
-        HStack {
-            if downloaded {
-                Button {
-
-                } label: {
-                    Image("downloaded_file")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 32)
-                }
-            } else if downloading {
-                Button {
-
-                } label: {
-                    Image("downloading_file")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 32)
-                }
-            } else {
-                Button {
-                    Log().info(
-                        tag: TAG,
-                        message: "Downloading file: \(entry.path)"
-                    )
-                    onDownloadFile(entry.path, entry.filename)
-                } label: {
-                    Image("download_file")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 32)
-                }
-            }
-
-            VStack(alignment: .leading) {
-                Text(entry.title)
-                    .font(.headline)
-
-                if downloading {
-                    HStack {
-                        Text("\(fileSize) MB")
-                        ProgressView(value: downloadProgress)
-                    }
-                } else {
-                    Text(entry.filename)
-                        .font(.subheadline)
-                }
-            }
-        }
-    }
+  }
 }
 
 #Preview("default") {
-    FileItemView(
-        entry: DIRECTORY_LIST.filter { $0.isDirectory == false }.first!,
-        comicBookFiles: [],
-        downloadingState: [],
-        onDownloadFile: { _, _ in }
-    )
+  FileItemView(
+    entry: DIRECTORY_LIST.filter { $0.isDirectory == false }.first!,
+    comicBookFiles: [],
+    downloadingState: [],
+    onDownloadFile: { _, _ in }
+  )
 }
 
 #Preview("already downloaded") {
-    FileItemView(
-        entry: DIRECTORY_LIST.filter { $0.isDirectory == false }.first!,
-        comicBookFiles: [
-            DIRECTORY_LIST.filter { $0.isDirectory == false }.first!.filename
-        ],
-        downloadingState: [],
-        onDownloadFile: { _, _ in }
-    )
+  FileItemView(
+    entry: DIRECTORY_LIST.filter { $0.isDirectory == false }.first!,
+    comicBookFiles: [
+      DIRECTORY_LIST.filter { $0.isDirectory == false }.first!.filename
+    ],
+    downloadingState: [],
+    onDownloadFile: { _, _ in }
+  )
 }
 
 #Preview("downloading") {
-    FileItemView(
-        entry: DIRECTORY_LIST.filter { $0.isDirectory == false }.first!,
-        comicBookFiles: [],
-        downloadingState: [
-            DownloadingState(
-                path: DIRECTORY_LIST.filter { $0.isDirectory == false }.first!
-                    .path,
-                filename: DIRECTORY_LIST.filter { $0.isDirectory == false }
-                    .first!
-                    .path,
-                received: 50,
-                total: 100
-            )
-        ],
-        onDownloadFile: { _, _ in }
-    )
+  FileItemView(
+    entry: DIRECTORY_LIST.filter { $0.isDirectory == false }.first!,
+    comicBookFiles: [],
+    downloadingState: [
+      DownloadingState(
+        path: DIRECTORY_LIST.filter { $0.isDirectory == false }.first!
+          .path,
+        filename: DIRECTORY_LIST.filter { $0.isDirectory == false }
+          .first!
+          .path,
+        received: 50,
+        total: 100
+      )
+    ],
+    onDownloadFile: { _, _ in }
+  )
 }

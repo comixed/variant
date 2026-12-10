@@ -1,4 +1,5 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 
 plugins {
   alias(libs.plugins.kotlin.multiplatform)
@@ -21,7 +22,9 @@ kotlin {
     withHostTest { isIncludeAndroidResources = false }
   }
 
-  listOf(iosArm64(), iosSimulatorArm64()).forEach { it.binaries.framework { baseName = "shared" } }
+  iosArm64().binaries.framework { baseName = "shared" }
+
+  iosSimulatorArm64 { binaries.framework { baseName = "shared" } }
 
   sourceSets {
     all { languageSettings.optIn("kotlin.experimental.ExperimentalObjCName") }
@@ -63,6 +66,8 @@ kotlin {
     }
   }
 }
+
+tasks.withType<KotlinNativeSimulatorTest>().configureEach { standalone.set(false) }
 
 project.tasks.register("testClasses")
 
