@@ -41,6 +41,18 @@ class CatalogConnectionService(
     }
   }
 
+  fun saveConfiguration(configuration: CatalogConfiguration) {
+    configurationRepository.save(configuration)
+  }
+
+  fun saveCredentials(id: String, credentials: CatalogCredentials?) {
+    if (credentials == null) {
+      credentialStore.remove(id)
+    } else {
+      credentialStore.save(id, credentials)
+    }
+  }
+
   fun remove(id: String) {
     configurationRepository.remove(id)
     credentialStore.remove(id)

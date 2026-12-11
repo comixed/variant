@@ -114,6 +114,41 @@ class CatalogConnectionServiceTest {
   }
 
   @Test
+  fun `saveConfiguration preserves previously stored credentials`() {
+    val original =
+      CatalogConfiguration(
+        id = "catalog-1",
+        name = "Old Name",
+        rootUrl = "https://old.example.com/opds",
+      )
+    val credentials = CatalogCredentials("reader", "secret")
+    service.save(original, credentials)
+
+    val updated = original.copy(name = "New Name")
+    service.saveConfiguration(updated)
+
+    assertEquals(CatalogConnection(updated, credentials), service.findById(original.id))
+  }
+
+  @Test
+  fun `saveCredentials stores and removes credentials independently`() {
+    val configuration =
+      CatalogConfiguration(
+        id = "catalog-1",
+        name = "ComiXed",
+        rootUrl = "https://comixed.example.com/opds",
+      )
+    service.saveConfiguration(configuration)
+
+    val credentials = CatalogCredentials("reader", "secret")
+    service.saveCredentials(configuration.id, credentials)
+    assertEquals(credentials, service.findById(configuration.id)?.credentials)
+
+    service.saveCredentials(configuration.id, null)
+    assertNull(service.findById(configuration.id)?.credentials)
+  }
+
+  @Test
   fun `remove deletes configuration and credentials`() {
     val configuration =
       CatalogConfiguration(
