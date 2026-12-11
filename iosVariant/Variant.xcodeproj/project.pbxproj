@@ -7,6 +7,13 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+        4C0A000730D00000008598A7 /* ContentStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C0A000830D00000008598A7 /* ContentStateView.swift */; };
+        4C0A000530D00000008598A7 /* ComicListRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C0A000630D00000008598A7 /* ComicListRow.swift */; };
+        4C0A000330D00000008598A7 /* ComicGridCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C0A000430D00000008598A7 /* ComicGridCard.swift */; };
+        4C0A000130D00000008598A7 /* ComicCoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C0A000230D00000008598A7 /* ComicCoverView.swift */; };
+                D100000130D00000008598A7 /* CatalogSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D100000230D00000008598A7 /* CatalogSettingsView.swift */; };
+                06DF9056D926400FA619F4EE /* CatalogConnectionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = E77035A5108047CEA21D40E7 /* CatalogConnectionRow.swift */; };
+                98866D6C19454CB992B17519 /* CatalogConnectionEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4ABD74F597E34FF88B0DF073 /* CatalogConnectionEditorView.swift */; };
 		058557BB273AAA24004C7B11 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 058557BA273AAA24004C7B11 /* Assets.xcassets */; };
 		058557D9273AAEEB004C7B11 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */; };
 		2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2152FB032600AC8F00CF470E /* iOSApp.swift */; };
@@ -34,6 +41,7 @@
 		B6B20B992DE5052D008598A7 /* KMPObservableViewModelSwiftUI in Frameworks */ = {isa = PBXBuildFile; productRef = B6B20B982DE5052D008598A7 /* KMPObservableViewModelSwiftUI */; };
 		B6B20B9E2DE50C0E008598A7 /* Koin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6B20B9D2DE50C0E008598A7 /* Koin.swift */; };
         B6C0A00130D00000008598A7 /* KMPNativeCoroutinesAsync in Frameworks */ = {isa = PBXBuildFile; productRef = B6C0A00230D00000008598A7 /* KMPNativeCoroutinesAsync */; };
+        D100000330D00000008598A7 /* CatalogSettingsContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = D100000430D00000008598A7 /* CatalogSettingsContent.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -50,6 +58,13 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+        4C0A000830D00000008598A7 /* ContentStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentStateView.swift; sourceTree = "<group>"; };
+        4C0A000630D00000008598A7 /* ComicListRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComicListRow.swift; sourceTree = "<group>"; };
+        4C0A000430D00000008598A7 /* ComicGridCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComicGridCard.swift; sourceTree = "<group>"; };
+        4C0A000230D00000008598A7 /* ComicCoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComicCoverView.swift; sourceTree = "<group>"; };
+                D100000230D00000008598A7 /* CatalogSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSettingsView.swift; sourceTree = "<group>"; };
+                E77035A5108047CEA21D40E7 /* CatalogConnectionRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogConnectionRow.swift; sourceTree = "<group>"; };
+                4ABD74F597E34FF88B0DF073 /* CatalogConnectionEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogConnectionEditorView.swift; sourceTree = "<group>"; };
 				C0F1000130D00000008598A7 /* Simulator.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = ../Configuration/Simulator.xcconfig; sourceTree = "<group>"; };
 		058557BA273AAA24004C7B11 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		058557D8273AAEEB004C7B11 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
@@ -76,6 +91,7 @@
 		B6AEB7962E102901003FB705 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		B6B20B932DE5048E008598A7 /* KMPObservableViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KMPObservableViewModel.swift; sourceTree = "<group>"; };
 		B6B20B9D2DE50C0E008598A7 /* Koin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Koin.swift; sourceTree = "<group>"; };
+        D100000430D00000008598A7 /* CatalogSettingsContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogSettingsContent.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -174,6 +190,7 @@
 			isa = PBXGroup;
 			children = (
 				B6AEB7942E1024FC003FB705 /* AppDestination.swift */,
+                4C0A000830D00000008598A7 /* ContentStateView.swift */,
 				B68FF2E72E08348A0010853B /* Comics */,
 				6AF012912E1DDF5B001A6A19 /* Reading */,
 				B6AEB7982E102915003FB705 /* Settings */,
@@ -188,6 +205,9 @@
 				B68FF2E82E0834980010853B /* ComicBooksView.swift */,
 				B68FF2EA2E0834EF0010853B /* ComicBookListView.swift */,
 				B68FF2EC2E0837610010853B /* ComicBookListItemView.swift */,
+                4C0A000230D00000008598A7 /* ComicCoverView.swift */,
+                4C0A000430D00000008598A7 /* ComicGridCard.swift */,
+                4C0A000630D00000008598A7 /* ComicListRow.swift */,
 			);
 			path = Comics;
 			sourceTree = "<group>";
@@ -196,6 +216,10 @@
 			isa = PBXGroup;
 			children = (
 				B6AEB7962E102901003FB705 /* SettingsView.swift */,
+                                D100000230D00000008598A7 /* CatalogSettingsView.swift */,
+                                E77035A5108047CEA21D40E7 /* CatalogConnectionRow.swift */,
+                                4ABD74F597E34FF88B0DF073 /* CatalogConnectionEditorView.swift */,
+                                D100000430D00000008598A7 /* CatalogSettingsContent.swift */,
 				6AA5984F2DE73A8F0078CC9F /* EditServerView.swift */,
 			);
 			path = Settings;
@@ -325,6 +349,9 @@
 			files = (
 				B62AADC32DFDDF01000BCC0C /* DirectoryEntry.swift in Sources */,
 				B68FF2ED2E0837610010853B /* ComicBookListItemView.swift in Sources */,
+                4C0A000130D00000008598A7 /* ComicCoverView.swift in Sources */,
+                4C0A000330D00000008598A7 /* ComicGridCard.swift in Sources */,
+                4C0A000530D00000008598A7 /* ComicListRow.swift in Sources */,
 				6AA598502DE73A8F0078CC9F /* EditServerView.swift in Sources */,
 				2152FB042600AC8F00CF470E /* iOSApp.swift in Sources */,
 				6AF012932E1DDF67001A6A19 /* ReadingView.swift in Sources */,
@@ -337,7 +364,12 @@
 				B68922532DFDC29400BDC032 /* DirectoryItemView.swift in Sources */,
 				6AA598492DE72E910078CC9F /* ServerView.swift in Sources */,
 				B6AEB7972E102901003FB705 /* SettingsView.swift in Sources */,
+                            D100000130D00000008598A7 /* CatalogSettingsView.swift in Sources */,
+                            06DF9056D926400FA619F4EE /* CatalogConnectionRow.swift in Sources */,
+                            98866D6C19454CB992B17519 /* CatalogConnectionEditorView.swift in Sources */,
+                            D100000330D00000008598A7 /* CatalogSettingsContent.swift in Sources */,
 				7555FF83242A565900829871 /* HomeView.swift in Sources */,
+                4C0A000730D00000008598A7 /* ContentStateView.swift in Sources */,
 				6AA5984C2DE72EF40078CC9F /* Fixtures.swift in Sources */,
 				B6B20B942DE5048E008598A7 /* KMPObservableViewModel.swift in Sources */,
 				B689224F2DFDA77C00BDC032 /* BrowseServerView.swift in Sources */,

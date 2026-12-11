@@ -18,9 +18,6 @@
 
 package org.comixedproject.variant.android.view
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +25,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,7 +38,6 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material.icons.outlined.ViewList
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -55,20 +50,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.comixedproject.variant.adaptor.ArchiveAPI
+import org.comixedproject.variant.android.view.comics.ComicGridItem
+import org.comixedproject.variant.android.view.comics.ComicListItem
 import org.comixedproject.variant.model.library.ComicBook
 import org.comixedproject.variant.viewmodel.LibraryViewModel
 import org.koin.androidx.compose.koinViewModel
@@ -225,103 +216,6 @@ fun LibraryScreen(modifier: Modifier = Modifier) {
           items(filteredComics, key = { it.path }) { comic -> ComicListItem(comic) }
         }
       }
-    }
-  }
-}
-
-@Composable
-private fun ComicGridItem(comic: ComicBook) {
-  Card(modifier = Modifier.fillMaxWidth()) {
-    Column(
-      modifier = Modifier.fillMaxWidth().padding(12.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      ComicCover(comic = comic, modifier = Modifier.fillMaxWidth().height(220.dp))
-
-      Text(
-        text = comic.metadata.series.ifBlank { comic.metadata.title.ifBlank { comic.filename } },
-        style = MaterialTheme.typography.titleSmall,
-        maxLines = 2,
-      )
-
-      if (comic.metadata.issueNumber.isNotBlank()) {
-        Text(
-          text = "Issue ${comic.metadata.issueNumber}",
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-    }
-  }
-}
-
-@Composable
-private fun ComicListItem(comic: ComicBook) {
-  val title = comic.metadata.series.ifBlank { comic.metadata.title.ifBlank { comic.filename } }
-
-  val details =
-    listOfNotNull(
-        comic.metadata.issueNumber.takeIf { it.isNotBlank() }?.let { "Issue $it" },
-        comic.metadata.publisher.takeIf { it.isNotBlank() },
-        comic.metadata.year.takeIf { it > 0 }?.toString(),
-      )
-      .joinToString(" · ")
-
-  Card(modifier = Modifier.fillMaxWidth()) {
-    Row(
-      modifier = Modifier.fillMaxWidth().padding(16.dp),
-      horizontalArrangement = Arrangement.spacedBy(16.dp),
-      verticalAlignment = Alignment.CenterVertically,
-    ) {
-      ComicCover(comic, Modifier.size(width = 72.dp, height = 104.dp))
-
-      Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        if (details.isNotBlank()) {
-          Text(details, style = MaterialTheme.typography.bodyMedium)
-        }
-        Text(
-          comic.filename,
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-      }
-    }
-  }
-}
-
-@Composable
-private fun ComicCover(comic: ComicBook, modifier: Modifier = Modifier) {
-  val page = comic.pages.firstOrNull()
-
-  val bitmap by
-    produceState<Bitmap?>(
-      initialValue = null,
-      key1 = comic.path,
-      key2 = comic.lastModified,
-      key3 = page?.filename,
-    ) {
-      value =
-        if (page == null) {
-          null
-        } else {
-          withContext(Dispatchers.IO) {
-            val bytes = ArchiveAPI.loadCover(comic.path, page.filename)
-            bytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-          }
-        }
-    }
-
-  Box(modifier = modifier, contentAlignment = Alignment.Center) {
-    if (bitmap != null) {
-      Image(
-        bitmap = bitmap!!.asImageBitmap(),
-        contentDescription = "Cover of ${comic.filename}",
-        modifier = Modifier.fillMaxSize(),
-        contentScale = ContentScale.Fit,
-      )
-    } else {
-      Text("CBZ", style = MaterialTheme.typography.labelMedium)
     }
   }
 }
