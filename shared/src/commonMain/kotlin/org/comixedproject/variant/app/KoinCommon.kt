@@ -23,6 +23,7 @@ import org.comixedproject.variant.catalog.CatalogConnectionService
 import org.comixedproject.variant.catalog.CatalogRepository
 import org.comixedproject.variant.database.CatalogCache
 import org.comixedproject.variant.database.CatalogResponseStore
+import org.comixedproject.variant.viewmodel.CatalogBrowsingViewModel
 import org.comixedproject.variant.viewmodel.CatalogSettingsViewModel
 import org.comixedproject.variant.viewmodel.LibraryViewModel
 import org.koin.core.KoinApplication
@@ -40,6 +41,7 @@ object Modules {
   }
 
   val viewModels = module {
+    factory { CatalogBrowsingViewModel(get()) }
     factory { CatalogSettingsViewModel(get()) }
     factory { LibraryViewModel() }
   }

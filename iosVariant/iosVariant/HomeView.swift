@@ -201,11 +201,7 @@ struct HomeView: View {
       libraryView
 
     case .discover:
-      placeholderView(
-        title: "Discover",
-        message: "Browse your OPDS catalogs here.",
-        image: "safari"
-      )
+      DiscoverView()
 
     case .downloads:
       placeholderView(

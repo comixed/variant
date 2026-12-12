@@ -377,10 +377,7 @@ class CatalogBrowsingViewModelTest {
     return Fixture(
       connection = connection,
       viewModel =
-        CatalogBrowsingViewModel(
-          CatalogRepository(client, parser, InMemoryCatalogResponseStore()),
-          this,
-        ),
+        CatalogBrowsingViewModel(CatalogRepository(client, parser, InMemoryCatalogResponseStore())),
       client = client,
       requests = requests,
       authorizations = authorizations,

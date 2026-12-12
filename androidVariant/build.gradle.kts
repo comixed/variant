@@ -16,7 +16,7 @@ plugins {
 
 android {
   namespace = "org.comixedproject.variant.android"
-  compileSdk = 37
+  compileSdk { version = release(37) { minorApiLevel = 1 } }
 
   defaultConfig {
     applicationId = "org.comixedproject.variant.android"
@@ -67,6 +67,7 @@ dependencies {
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.lifecycle.viewmodel)
   implementation(libs.androidx.lifecycle.runtime.compose)
+  implementation(libs.bundles.coil)
 
   debugImplementation(libs.compose.ui.tooling)
 

@@ -36,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import org.comixedproject.variant.android.view.discover.DiscoverScreen
 import org.comixedproject.variant.android.view.settings.CatalogSettingsScreen
 
 @Composable
@@ -62,6 +63,8 @@ fun AppShell() {
     Scaffold { contentPadding ->
       when (currentDestination) {
         AppDestination.LIBRARY -> LibraryScreen(modifier = Modifier.padding(contentPadding))
+
+        AppDestination.DISCOVER -> DiscoverScreen(modifier = Modifier.padding(contentPadding))
 
         AppDestination.SETTINGS ->
           CatalogSettingsScreen(modifier = Modifier.padding(contentPadding))
