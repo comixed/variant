@@ -23,31 +23,23 @@ import org.comixedproject.variant.catalog.CatalogConnectionService
 import org.comixedproject.variant.catalog.CatalogRepository
 import org.comixedproject.variant.database.CatalogCache
 import org.comixedproject.variant.database.CatalogResponseStore
-import org.comixedproject.variant.database.DatabaseHelper
-import org.comixedproject.variant.database.repository.DirectoryRepository
 import org.comixedproject.variant.viewmodel.CatalogSettingsViewModel
 import org.comixedproject.variant.viewmodel.LibraryViewModel
-import org.comixedproject.variant.viewmodel.VariantViewModel
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
 object Modules {
-  val core = module {
-    factory { DatabaseHelper(get()) }
-    single<CatalogResponseStore> { CatalogCache(get()) }
-  }
+  val core = module { single<CatalogResponseStore> { CatalogCache(get()) } }
 
   val repositories = module {
-    factory { DirectoryRepository(get()) }
     factory { CatalogRepository(get(), get(), get()) }
     single { CatalogConfigurationRepository(get()) }
     single { CatalogConnectionService(get(), get()) }
   }
 
   val viewModels = module {
-    factory { VariantViewModel(get(), get()) }
     factory { CatalogSettingsViewModel(get()) }
     factory { LibraryViewModel() }
   }

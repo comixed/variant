@@ -13,89 +13,29 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses>
+ * along with this program. If not, see <http://www.gnu.org/licenses\>
  */
 
 package org.comixedproject.variant.android
 
-import org.comixedproject.variant.android.view.BYTES_PER_MB
 import org.comixedproject.variant.model.library.ComicBook
 import org.comixedproject.variant.model.library.ComicBookMetadata
 import org.comixedproject.variant.model.library.ComicPage
-import org.comixedproject.variant.model.library.DirectoryEntry
-
-val DIRECTORY_LIST =
-  listOf(
-    DirectoryEntry(1, "1", "All Comics", "/api/v1/all", 0, "/api/v1/root", "", true, null),
-    DirectoryEntry(
-      2,
-      "2",
-      "Unread Comics",
-      "/api/v1/all?unread=true",
-      0,
-      "/api/v1/root",
-      "",
-      true,
-      null,
-    ),
-    DirectoryEntry(3, "3", "Collections", "/api/v1/collections", 0, "/api/v1/root", "", true, null),
-    DirectoryEntry(
-      4,
-      "4",
-      "Reading Lists",
-      "/api/v1/lists/reading",
-      0,
-      "/api/v1/root",
-      "",
-      true,
-      null,
-    ),
-    DirectoryEntry(5, "5", "Smart Lists", "/api/v1/lists/smart", 0, "/api/v1/root", "", true, null),
-    DirectoryEntry(
-      11,
-      "11",
-      "The Amazing Spider-Man V2018 #75 (unknown)",
-      "Amazing Spider-Man #75 (v2018) (No Cover Date).cbz",
-      (32 * BYTES_PER_MB).toLong(),
-      "/api/v1/lists/reading",
-      "/api/v1/root",
-      false,
-      "",
-    ),
-    DirectoryEntry(
-      12,
-      "12",
-      "The Amazing Spider-Man V2022 #75 (unknown)",
-      "Amazing Spider-Man #6 (v2022) (Sep 2022).cbz",
-      (32 * BYTES_PER_MB).toLong(),
-      "/api/v1/lists/smart",
-      "/api/v1/root",
-      false,
-      "",
-    ),
-    DirectoryEntry(
-      13,
-      "13",
-      "[unknown] V???? #? (unknown)",
-      "Unknown VUnknown #Unknown (Unknown).cbz",
-      (32 * BYTES_PER_MB).toLong(),
-      "/api/v1/lists/smart",
-      "/api/v1/root",
-      false,
-      "",
-    ),
-  )
 
 val COMIC_BOOK_LIST =
-  DIRECTORY_LIST.filter { !it.isDirectory }
-    .map {
-      ComicBook(
-        it.path,
-        it.filename,
-        (it.filename.length * 1024).toLong(),
-        System.currentTimeMillis(),
-        ComicBookMetadata("Marvel", "The Amazing Spider-Man", "1963", "181"),
-        mutableListOf(ComicPage("page-0.jpg")),
-      )
-    }
-    .toList()
+  listOf(
+    ComicBook(
+      path = "/api/v1/comics/1",
+      filename = "Amazing Spider-Man #75.cbz",
+      size = 32L * 1024 * 1024,
+      lastModified = System.currentTimeMillis(),
+      metadata =
+        ComicBookMetadata(
+          publisher = "Marvel",
+          series = "The Amazing Spider-Man",
+          volume = "1963",
+          issueNumber = "75",
+        ),
+      pages = mutableListOf(ComicPage("page-0.jpg")),
+    )
+  )

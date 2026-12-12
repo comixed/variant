@@ -44,7 +44,6 @@ import io.ktor.utils.io.readBuffer
 import kotlin.native.concurrent.ThreadLocal
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.Json
-import org.comixedproject.variant.model.net.LoadDirectoryResponse
 import org.comixedproject.variant.network.HttpClientLogger
 import org.comixedproject.variant.platform.Log
 
@@ -84,9 +83,6 @@ object ReaderAPI {
       url(url.toString())
     }
   }
-
-  suspend fun loadDirectory(url: Url, username: String, password: String): LoadDirectoryResponse =
-    client(url, username, password).get { accept(ContentType.Application.Json) }.body()
 
   suspend fun downloadComic(
     url: Url,
