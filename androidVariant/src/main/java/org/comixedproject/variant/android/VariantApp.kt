@@ -21,9 +21,9 @@ package org.comixedproject.variant.android
 import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
-import org.comixedproject.variant.android.viewmodel.AndroidCatalogBrowsingViewModel
 import org.comixedproject.variant.app.VariantAppContext
 import org.comixedproject.variant.app.initKoin
+import org.comixedproject.variant.viewmodel.CatalogBrowsingViewModel
 import org.comixedproject.variant.viewmodel.LibraryViewModel
 import org.koin.core.Koin
 import org.koin.core.module.dsl.viewModel
@@ -40,7 +40,6 @@ class VariantApp : Application() {
       initKoin(
           appModule =
             module {
-              factory { AndroidCatalogBrowsingViewModel(get()) }
               single<Context> { this@VariantApp }
 
               single<SharedPreferences> {
@@ -48,6 +47,7 @@ class VariantApp : Application() {
               }
 
               viewModel { LibraryViewModel() }
+              viewModel { CatalogBrowsingViewModel(get()) }
             }
         )
         .koin

@@ -60,6 +60,16 @@ class CatalogRepository(
     forceRefresh: Boolean = false,
   ): CatalogFeed = loadCatalogInternal(catalogUrl, forceRefresh, connection)
 
+  suspend fun loadCover(connection: CatalogConnection, imageUrl: String): ByteArray? {
+    val response = executeGet(imageUrl, null, connection, imageAccept = true)
+
+    if (!response.status.isSuccess()) {
+      throw CatalogHttpException(imageUrl, response.status.value)
+    }
+
+    return response.body
+  }
+
   private suspend fun loadCatalogInternal(
     catalogUrl: String,
     forceRefresh: Boolean,
@@ -125,6 +135,7 @@ class CatalogRepository(
     catalogUrl: String,
     cached: CatalogCacheEntry?,
     connection: CatalogConnection?,
+    imageAccept: Boolean = false,
   ): CatalogHttpResponse {
     val client = httpClient.config { followRedirects = false }
 
@@ -135,10 +146,14 @@ class CatalogRepository(
       while (true) {
         val response =
           client.get(currentUrl) {
-            headers.append(HttpHeaders.Accept, "application/opds+json")
-            headers.append(HttpHeaders.Accept, "application/atom+xml")
-            headers.append(HttpHeaders.Accept, "application/json")
-            headers.append(HttpHeaders.Accept, "application/xml")
+            if (imageAccept) {
+              headers.append(HttpHeaders.Accept, "image/*")
+            } else {
+              headers.append(HttpHeaders.Accept, "application/opds+json")
+              headers.append(HttpHeaders.Accept, "application/atom+xml")
+              headers.append(HttpHeaders.Accept, "application/json")
+              headers.append(HttpHeaders.Accept, "application/xml")
+            }
 
             if (redirectCount == 0) {
               cached?.etag?.let { headers.append(HttpHeaders.IfNoneMatch, it) }

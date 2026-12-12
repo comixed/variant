@@ -19,15 +19,15 @@
 package org.comixedproject.variant.viewmodel
 
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutinesState
+import com.rickclephas.kmp.observableviewmodel.MutableStateFlow
+import com.rickclephas.kmp.observableviewmodel.ViewModel
+import com.rickclephas.kmp.observableviewmodel.launch
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import org.comixedproject.variant.catalog.CatalogHttpException
 import org.comixedproject.variant.catalog.CatalogNetworkException
 import org.comixedproject.variant.catalog.CatalogRepository
@@ -35,12 +35,11 @@ import org.comixedproject.variant.catalog.InvalidCatalogException
 import org.comixedproject.variant.model.catalog.CatalogConnection
 import org.comixedproject.variant.model.catalog.CatalogLink
 
-class CatalogBrowsingViewModel(
-  private val catalogRepository: CatalogRepository,
-  private val scope: CoroutineScope,
-) {
+private const val TAG = "CatalogBrowsingViewModel"
 
-  private val _state = MutableStateFlow<CatalogBrowsingState>(CatalogBrowsingState())
+class CatalogBrowsingViewModel(private val catalogRepository: CatalogRepository) : ViewModel() {
+
+  private val _state = MutableStateFlow(viewModelScope, CatalogBrowsingState())
 
   @NativeCoroutinesState val state: StateFlow<CatalogBrowsingState> = _state.asStateFlow()
 
@@ -55,6 +54,22 @@ class CatalogBrowsingViewModel(
   fun refresh() {
     val url = _state.value.currentUrl ?: return
     navigate(url, Navigation.Refresh)
+  }
+
+  suspend fun loadCover(imageUrl: String): ByteArray? {
+    val connection = activeConnection ?: return null
+
+    return try {
+      catalogRepository.loadCover(connection, imageUrl)
+    } catch (exception: CancellationException) {
+      throw exception
+    } catch (exception: Exception) {
+      org.comixedproject.variant.platform.Log.error(
+        TAG,
+        "Failed to load catalog cover: ${exception.message}",
+      )
+      null
+    }
   }
 
   fun followLink(link: CatalogLink) {
@@ -103,7 +118,7 @@ class CatalogBrowsingViewModel(
   private fun refreshInBackground(url: String) {
     val connection = activeConnection ?: return
     loadJob =
-      scope.launch {
+      viewModelScope.launch {
         try {
           val feed = catalogRepository.loadCatalog(connection, url, forceRefresh = true)
           currentCoroutineContext().ensureActive()
@@ -125,7 +140,7 @@ class CatalogBrowsingViewModel(
     loadJob?.cancel()
 
     loadJob =
-      scope.launch {
+      viewModelScope.launch {
         _state.value = _state.value.copy(isLoading = true, error = null)
 
         try {

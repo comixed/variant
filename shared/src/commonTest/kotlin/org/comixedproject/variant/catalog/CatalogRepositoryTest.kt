@@ -571,6 +571,78 @@ class CatalogRepositoryTest {
     }
   }
 
+  @Test
+  fun `loadCover returns image bytes and sends basic authentication`() = runTest {
+    val expectedBytes = byteArrayOf(1, 2, 3, 4)
+    var authorization: String? = null
+    var accept: String? = null
+    val client =
+      HttpClient(
+        MockEngine { request ->
+          authorization = request.headers[HttpHeaders.Authorization]
+          accept = request.headers[HttpHeaders.Accept]
+          respond(
+            content = expectedBytes,
+            status = HttpStatusCode.OK,
+            headers = headersOf(HttpHeaders.ContentType, "image/png"),
+          )
+        }
+      )
+    val connection =
+      CatalogConnection(
+        configuration = CatalogConfiguration(name = "Test", rootUrl = catalogUrl),
+        credentials = CatalogCredentials(username = "reader", password = "secret"),
+      )
+    val repository =
+      CatalogRepository(
+        client,
+        FakeCatalogParser { _, _ -> CatalogFeed(title = "Test", href = catalogUrl) },
+        InMemoryCatalogResponseStore(),
+      )
+
+    try {
+      val actual = repository.loadCover(connection, "$catalogUrl/covers/1.png")
+
+      assertEquals(expectedBytes.toList(), actual?.toList())
+      assertEquals("image/*", accept)
+      assertEquals("Basic cmVhZGVyOnNlY3JldA==", authorization)
+    } finally {
+      client.close()
+    }
+  }
+
+  @Test
+  fun `loadCover does not send basic authentication to a different origin`() = runTest {
+    val externalUrl = "https://images.example.net/covers/1.png"
+    var authorization: String? = null
+    val client =
+      HttpClient(
+        MockEngine { request ->
+          authorization = request.headers[HttpHeaders.Authorization]
+          respond(content = byteArrayOf(5, 6, 7), status = HttpStatusCode.OK)
+        }
+      )
+    val connection =
+      CatalogConnection(
+        configuration = CatalogConfiguration(name = "Test", rootUrl = catalogUrl),
+        credentials = CatalogCredentials(username = "reader", password = "secret"),
+      )
+    val repository =
+      CatalogRepository(
+        client,
+        FakeCatalogParser { _, _ -> CatalogFeed(title = "Test", href = catalogUrl) },
+        InMemoryCatalogResponseStore(),
+      )
+
+    try {
+      repository.loadCover(connection, externalUrl)
+
+      assertEquals(null, authorization)
+    } finally {
+      client.close()
+    }
+  }
+
   private fun repository(
     responseBody: String = "<feed/>",
     status: HttpStatusCode = HttpStatusCode.OK,
