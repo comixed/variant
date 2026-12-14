@@ -28,21 +28,27 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.comixedproject.variant.viewmodel.CatalogBrowsingViewModel
 import org.comixedproject.variant.viewmodel.CatalogSettingsViewModel
+import org.comixedproject.variant.viewmodel.DownloadsViewModel
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
 @Composable
-fun DiscoverScreen(modifier: Modifier = Modifier) {
+fun DiscoverScreen(onViewDownloads: () -> Unit, modifier: Modifier = Modifier) {
   val settingsViewModel: CatalogSettingsViewModel = koinInject()
   val browsingViewModel: CatalogBrowsingViewModel = koinViewModel()
+  val downloadsViewModel: DownloadsViewModel = koinInject()
 
   val settingsState by settingsViewModel.state.collectAsStateWithLifecycle()
   val browsingState by browsingViewModel.state.collectAsStateWithLifecycle()
+  val downloadsState by downloadsViewModel.state.collectAsStateWithLifecycle()
 
   var selectedConnectionId by rememberSaveable { mutableStateOf<String?>(null) }
+  var downloadConfirmation by rememberSaveable { mutableStateOf<String?>(null) }
 
   val connections = settingsState.connections
   val selectedConnection = connections.firstOrNull { it.configuration.id == selectedConnectionId }
+
+  LaunchedEffect(Unit) { downloadsViewModel.reconcileCompletedDownloads() }
 
   LaunchedEffect(connections) {
     if (connections.none { it.configuration.id == selectedConnectionId }) {
@@ -62,8 +68,19 @@ fun DiscoverScreen(modifier: Modifier = Modifier) {
     connections = connections,
     selectedConnection = selectedConnection,
     state = browsingState,
+    downloads = downloadsState.downloads,
+    downloadConfirmation = downloadConfirmation,
+    onViewDownloads = onViewDownloads,
     onCatalogSelected = { selectedConnectionId = it.configuration.id },
     onLinkSelected = browsingViewModel::followLink,
+    onDownload = { publication ->
+      selectedConnection?.let { connection ->
+        val queued = downloadsViewModel.queueAndStart(connection.configuration.id, publication)
+        downloadConfirmation =
+          queued?.publication?.title?.let { "$it queued" } ?: queued?.let { "Download queued" }
+      }
+    },
+    downloadError = downloadsState.error,
     onRefresh = browsingViewModel::refresh,
     onBack = browsingViewModel::goBack,
     loadCover = browsingViewModel::loadCover,

@@ -25,12 +25,15 @@ import io.ktor.client.engine.darwin.Darwin
 import org.comixedproject.variant.catalog.CatalogCredentialStore
 import org.comixedproject.variant.catalog.IOSCatalogCredentialStore
 import org.comixedproject.variant.database.VariantDb
+import org.comixedproject.variant.download.DownloadFileStore
+import org.comixedproject.variant.download.IOSDownloadFileStore
 import org.comixedproject.variant.opds.CatalogParser
 import org.comixedproject.variant.opds.CommonCatalogParserAdapter
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
 actual val platformModule: Module = module {
+  single<DownloadFileStore> { IOSDownloadFileStore() }
   single<SqlDriver> { NativeSqliteDriver(VariantDb.Schema, "VariantDb") }
 
   single<HttpClient> { HttpClient(Darwin) { expectSuccess = false } }

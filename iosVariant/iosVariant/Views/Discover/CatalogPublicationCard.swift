@@ -4,8 +4,8 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, either version 3
+ * of the License, or (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -13,7 +13,7 @@
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses\>
+ * along with this program. If not, see <http://www.gnu.org/licenses>
  */
 
 import SwiftUI
@@ -21,7 +21,9 @@ import shared
 
 struct CatalogPublicationCard: View {
   let publication: CatalogPublication
+  let download: DownloadItem?
   let onLoadCover: (String) async -> UIImage?
+  let onDownload: () -> Void
 
   @State private var coverImage: UIImage?
 
@@ -30,6 +32,20 @@ struct CatalogPublicationCard: View {
     return (publication.authors + publication.creators + publication.artists)
       .map(\.name)
       .filter { names.insert($0).inserted }
+  }
+
+  private var downloadedSize: String {
+    ByteCountFormatter.string(
+      fromByteCount: download?.downloadedBytes ?? 0,
+      countStyle: .file
+    )
+  }
+
+  private var totalSize: String {
+    guard let totalBytes = download?.totalBytes?.int64Value else {
+      return "unknown size"
+    }
+    return ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file)
   }
 
   var body: some View {
@@ -68,6 +84,8 @@ struct CatalogPublicationCard: View {
         Text(publication.description)
           .font(.caption)
           .lineLimit(4)
+
+        downloadStatus
       }
       .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -82,6 +100,70 @@ struct CatalogPublicationCard: View {
       coverImage = nil
       guard let coverUrl = publication.coverUrl else { return }
       coverImage = await onLoadCover(coverUrl)
+    }
+  }
+
+  @ViewBuilder
+  private var downloadStatus: some View {
+    switch download?.status {
+    case .queued:
+      Label("Queued", systemImage: "clock")
+        .font(.subheadline.weight(.medium))
+
+    case .downloading:
+      VStack(alignment: .leading, spacing: 4) {
+        Label("Downloading", systemImage: "arrow.down.circle")
+          .font(.subheadline.weight(.medium))
+
+        if let totalBytes = download?.totalBytes?.int64Value, totalBytes > 0 {
+          ProgressView(
+            value: Double(download?.downloadedBytes ?? 0),
+            total: Double(totalBytes)
+          )
+        } else {
+          ProgressView()
+        }
+
+        Text("\(downloadedSize) of \(totalSize)")
+          .font(.caption)
+          .foregroundStyle(.secondary)
+      }
+
+    case .completed:
+      Label("Downloaded", systemImage: "checkmark.circle")
+        .font(.subheadline.weight(.medium))
+        .foregroundStyle(.green)
+
+    case .failed:
+      VStack(alignment: .leading, spacing: 4) {
+        Label("Failed", systemImage: "exclamationmark.triangle")
+          .font(.subheadline.weight(.medium))
+          .foregroundStyle(.red)
+
+        if let errorMessage = download?.errorMessage {
+          Text(errorMessage)
+            .font(.caption)
+            .foregroundStyle(.red)
+        }
+
+        Button("Retry download", action: onDownload)
+          .buttonStyle(.borderedProminent)
+      }
+
+    case .cancelled:
+      VStack(alignment: .leading, spacing: 4) {
+        Label("Cancelled", systemImage: "xmark.circle")
+          .font(.subheadline.weight(.medium))
+
+        Button("Download again", action: onDownload)
+          .buttonStyle(.borderedProminent)
+      }
+
+    default:
+      Button(action: onDownload) {
+        Label("Download", systemImage: "arrow.down.circle")
+      }
+      .buttonStyle(.borderedProminent)
     }
   }
 
@@ -114,7 +196,9 @@ struct CatalogPublicationCard: View {
       subjects: [],
       acquisitionLinks: []
     ),
-    onLoadCover: { _ in nil }
+    download: nil,
+    onLoadCover: { _ in nil },
+    onDownload: {}
   )
   .padding()
 }

@@ -4,8 +4,8 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, either version 3
+ * of the License, or (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -23,11 +23,66 @@ struct DiscoverContent: View {
   let connections: [CatalogConnection]
   let selectedConnection: CatalogConnection?
   let state: CatalogBrowsingState
+  let downloads: [DownloadItem]
+  let downloadConfirmation: String?
+  let onViewDownloads: () -> Void
   let onCatalogSelected: (CatalogConnection) -> Void
   let onLinkSelected: (CatalogLink) -> Void
   let onRefresh: () -> Void
   let onBack: () -> Void
   let onLoadCover: (String) async -> UIImage?
+  let onDownload: (CatalogPublication) -> Void
+  let downloadError: String?
+
+  private func downloadForPublication(
+    _ publication: CatalogPublication
+  ) -> DownloadItem? {
+    guard let catalogID = selectedConnection?.configuration.id else {
+      return nil
+    }
+
+    let publicationIdentifier = publication.identifier?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    let publicationHref = publication.href?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+
+    return downloads.first { download in
+      guard download.catalogId == catalogID else {
+        return false
+      }
+
+      let downloadIdentifier = download.publication.identifier?
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+
+      if let publicationIdentifier, !publicationIdentifier.isEmpty,
+        let downloadIdentifier, !downloadIdentifier.isEmpty
+      {
+        return publicationIdentifier == downloadIdentifier
+      }
+
+      let downloadHref = download.publication.href?
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+
+      if let publicationHref, !publicationHref.isEmpty,
+        let downloadHref, !downloadHref.isEmpty
+      {
+        return publicationHref == downloadHref
+      }
+
+      let publicationAcquisitionHrefs = Set(
+        publication.acquisitionLinks
+          .map { $0.href.trimmingCharacters(in: .whitespacesAndNewlines) }
+          .filter { !$0.isEmpty }
+      )
+      let downloadAcquisitionHrefs = Set(
+        download.publication.acquisitionLinks
+          .map { $0.href.trimmingCharacters(in: .whitespacesAndNewlines) }
+          .filter { !$0.isEmpty }
+      )
+
+      return !publicationAcquisitionHrefs.isDisjoint(with: downloadAcquisitionHrefs)
+    }
+  }
 
   var body: some View {
     VStack(spacing: 16) {
@@ -88,6 +143,27 @@ struct DiscoverContent: View {
         }
         .padding(.horizontal)
 
+        if let downloadConfirmation {
+          HStack {
+            Label(downloadConfirmation, systemImage: "checkmark.circle")
+              .font(.callout)
+
+            Spacer()
+
+            Button("View Downloads", action: onViewDownloads)
+              .buttonStyle(.bordered)
+          }
+          .padding(.horizontal)
+        }
+
+        if let downloadError {
+          Text(downloadError)
+            .font(.callout)
+            .foregroundStyle(.red)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal)
+        }
+
         if state.isLoading && state.feed == nil {
           Spacer()
           ProgressView()
@@ -117,9 +193,15 @@ struct DiscoverContent: View {
           }
 
           ScrollView {
-            CatalogFeedContent(feed: feed, onLinkSelected: onLinkSelected, onLoadCover: onLoadCover)
-              .padding(.horizontal)
-              .padding(.bottom)
+            CatalogFeedContent(
+              feed: feed,
+              onLinkSelected: onLinkSelected,
+              onLoadCover: onLoadCover,
+              onDownload: onDownload,
+              downloadForPublication: downloadForPublication
+            )
+            .padding(.horizontal)
+            .padding(.bottom)
           }
         } else {
           Spacer()
@@ -130,87 +212,6 @@ struct DiscoverContent: View {
       }
     }
     .padding(.vertical)
-  }
-}
-
-private struct CatalogFeedContent: View {
-  let feed: CatalogFeed
-  let onLinkSelected: (CatalogLink) -> Void
-  let onLoadCover: (String) async -> UIImage?
-
-  var body: some View {
-    LazyVStack(alignment: .leading, spacing: 20) {
-      Text(feed.title)
-        .font(.title2)
-        .fontWeight(.semibold)
-
-      if !feed.navigation.isEmpty {
-        LazyVStack(alignment: .leading, spacing: 8) {
-          Text("Browse")
-            .font(.headline)
-
-          ForEach(Array(feed.navigation.enumerated()), id: \.offset) { _, link in
-            CatalogNavigationRow(link: link) {
-              onLinkSelected(link)
-            }
-          }
-        }
-      }
-
-      ForEach(Array(feed.groups.enumerated()), id: \.offset) { _, group in
-        LazyVStack(alignment: .leading, spacing: 8) {
-          Text(group.title)
-            .font(.headline)
-
-          ForEach(Array(group.navigation.enumerated()), id: \.offset) { _, link in
-            CatalogNavigationRow(link: link) {
-              onLinkSelected(link)
-            }
-          }
-
-          ForEach(Array(group.publications.enumerated()), id: \.offset) { _, publication in
-            CatalogPublicationCard(publication: publication, onLoadCover: onLoadCover)
-          }
-        }
-      }
-
-      if !feed.publications.isEmpty {
-        LazyVStack(alignment: .leading, spacing: 8) {
-          Text("Publications")
-            .font(.headline)
-
-          ForEach(Array(feed.publications.enumerated()), id: \.offset) { _, publication in
-            CatalogPublicationCard(publication: publication, onLoadCover: onLoadCover)
-          }
-        }
-      }
-
-      if feed.navigation.isEmpty && feed.groups.isEmpty && feed.publications.isEmpty {
-        Text("This catalog contains no browseable entries.")
-          .foregroundStyle(.secondary)
-      }
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-}
-
-private struct CatalogNavigationRow: View {
-  let link: CatalogLink
-  let action: () -> Void
-
-  var body: some View {
-    Button(action: action) {
-      HStack {
-        Text(link.title ?? link.href)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        Image(systemName: "chevron.right")
-          .font(.caption)
-          .foregroundStyle(.secondary)
-      }
-      .padding()
-      .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-    }
-    .buttonStyle(.plain)
   }
 }
 
@@ -225,16 +226,21 @@ private struct CatalogNavigationRow: View {
       isLoading: false,
       error: nil
     ),
+    downloads: [],
+    downloadConfirmation: nil,
+    onViewDownloads: {},
     onCatalogSelected: { _ in },
     onLinkSelected: { _ in },
     onRefresh: {},
     onBack: {},
-    onLoadCover: { _ in nil }
+    onLoadCover: { _ in nil },
+    onDownload: { _ in },
+    downloadError: nil
   )
 }
 
-private struct ConfiguredCatalogDiscoverPreview: View {
-  private let connection = CatalogConnection(
+#Preview("Configured catalog") {
+  let connection = CatalogConnection(
     configuration: CatalogConfiguration(
       id: "preview-catalog",
       name: "Example Comics",
@@ -243,51 +249,50 @@ private struct ConfiguredCatalogDiscoverPreview: View {
     credentials: nil
   )
 
-  var body: some View {
-    DiscoverContent(
-      connections: [connection],
-      selectedConnection: connection,
-      state: CatalogBrowsingState(
-        currentUrl: nil,
-        feed: CatalogFeed(
-          title: "Featured Comics",
-          href: "https://example.com/opds",
-          links: [],
-          navigation: [
-            CatalogLink(
-              href: "https://example.com/new",
-              title: "New Releases",
-              relations: [],
-              mediaType: nil,
-              templated: false
-            ),
-            CatalogLink(
-              href: "https://example.com/popular",
-              title: "Popular",
-              relations: [],
-              mediaType: nil,
-              templated: false
-            ),
-          ],
-          groups: [],
-          publications: [],
-          currentPage: nil,
-          itemsPerPage: nil,
-          numberOfItems: nil
-        ),
-        history: [],
-        isLoading: false,
-        error: nil
+  return DiscoverContent(
+    connections: [connection],
+    selectedConnection: connection,
+    state: CatalogBrowsingState(
+      currentUrl: nil,
+      feed: CatalogFeed(
+        title: "Featured Comics",
+        href: "https://example.com/opds",
+        links: [],
+        navigation: [
+          CatalogLink(
+            href: "https://example.com/new",
+            title: "New Releases",
+            relations: [],
+            mediaType: nil,
+            templated: false
+          ),
+          CatalogLink(
+            href: "https://example.com/popular",
+            title: "Popular",
+            relations: [],
+            mediaType: nil,
+            templated: false
+          ),
+        ],
+        groups: [],
+        publications: [],
+        currentPage: nil,
+        itemsPerPage: nil,
+        numberOfItems: nil
       ),
-      onCatalogSelected: { _ in },
-      onLinkSelected: { _ in },
-      onRefresh: {},
-      onBack: {},
-      onLoadCover: { _ in nil }
-    )
-  }
-}
-
-#Preview("Configured catalog") {
-  ConfiguredCatalogDiscoverPreview()
+      history: [],
+      isLoading: false,
+      error: nil
+    ),
+    downloads: [],
+    downloadConfirmation: nil,
+    onViewDownloads: {},
+    onCatalogSelected: { _ in },
+    onLinkSelected: { _ in },
+    onRefresh: {},
+    onBack: {},
+    onLoadCover: { _ in nil },
+    onDownload: { _ in },
+    downloadError: nil
+  )
 }

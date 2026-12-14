@@ -3,9 +3,9 @@
  * Copyright (C) 2026, The ComiXed Project
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License
- * as published by the Free Software Foundation, either version 3 of the License,
- * or (at your option) any later version.
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3
+ * of the License, or (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -21,12 +21,16 @@ import SwiftUI
 import shared
 
 struct DiscoverView: View {
+  let onViewDownloads: () -> Void
+  let downloadsViewModel: DownloadsViewModel
+
   @StateViewModel private var settingsViewModel: CatalogSettingsViewModel =
     Koin.instance.get()
   @StateViewModel private var browsingViewModel: CatalogBrowsingViewModel =
     Koin.instance.get()
 
   @State private var selectedCatalogID: String?
+  @State private var downloadConfirmation: String?
 
   private var connections: [CatalogConnection] {
     settingsViewModel.state.connections
@@ -43,13 +47,21 @@ struct DiscoverView: View {
       connections: connections,
       selectedConnection: selectedConnection,
       state: browsingViewModel.state,
+      downloads: downloadsViewModel.state.downloads,
+      downloadConfirmation: downloadConfirmation,
+      onViewDownloads: onViewDownloads,
       onCatalogSelected: selectCatalog,
       onLinkSelected: browsingViewModel.followLink,
       onRefresh: browsingViewModel.refresh,
       onBack: browsingViewModel.goBack,
-      onLoadCover: loadCover
+      onLoadCover: loadCover,
+      onDownload: downloadPublication,
+      downloadError: downloadsViewModel.state.error
     )
-    .onAppear(perform: selectInitialCatalog)
+    .onAppear {
+      selectInitialCatalog()
+      downloadsViewModel.reconcileCompletedDownloads()
+    }
     .onChange(of: connections.map { $0.configuration.id }) { _, _ in
       selectInitialCatalog()
     }
@@ -66,6 +78,19 @@ struct DiscoverView: View {
       return bytes.toUIImage()
     } catch {
       return nil
+    }
+  }
+
+  private func downloadPublication(_ publication: CatalogPublication) {
+    guard let selectedConnection else { return }
+
+    let queued = downloadsViewModel.queueAndStart(
+      catalogId: selectedConnection.configuration.id,
+      publication: publication
+    )
+
+    if queued != nil {
+      downloadConfirmation = "\(publication.title ?? "Publication") queued"
     }
   }
 
