@@ -31,3 +31,40 @@ DELETE FROM CatalogResponseCache WHERE url = ?;
 
 deleteAllCatalogResponses:
 DELETE FROM CatalogResponseCache;
+
+-- Persisted OPDS downloads, including a publication snapshot independent of catalog settings.
+
+CREATE TABLE DownloadRecord (
+  id TEXT NOT NULL PRIMARY KEY,
+  catalog_id TEXT NOT NULL,
+  catalog_name TEXT NOT NULL,
+  publication_json TEXT NOT NULL,
+  acquisition_url TEXT NOT NULL,
+  media_type TEXT,
+  destination_filename TEXT NOT NULL,
+  status TEXT NOT NULL,
+  downloaded_bytes INTEGER NOT NULL DEFAULT 0,
+  total_bytes INTEGER,
+  error_message TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+findDownload:
+SELECT * FROM DownloadRecord WHERE id = ? LIMIT 1;
+
+listDownloads:
+SELECT * FROM DownloadRecord ORDER BY created_at DESC;
+
+saveDownload:
+INSERT OR REPLACE INTO DownloadRecord(
+  id, catalog_id, catalog_name, publication_json, acquisition_url,
+  media_type, destination_filename, status, downloaded_bytes,
+  total_bytes, error_message, created_at, updated_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteDownload:
+DELETE FROM DownloadRecord WHERE id = ?;
+
+deleteAllDownloads:
+DELETE FROM DownloadRecord;

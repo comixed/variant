@@ -23,6 +23,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import org.comixedproject.variant.app.VariantAppContext
 import org.comixedproject.variant.app.initKoin
+import org.comixedproject.variant.download.DownloadService
 import org.comixedproject.variant.viewmodel.CatalogBrowsingViewModel
 import org.comixedproject.variant.viewmodel.LibraryViewModel
 import org.koin.core.Koin
@@ -51,5 +52,6 @@ class VariantApp : Application() {
             }
         )
         .koin
+    koin.get<DownloadService>().recoverInterruptedDownloads()
   }
 }

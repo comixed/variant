@@ -4,8 +4,8 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, either version 3
+ * of the License, or (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -16,6 +16,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses>
  */
 
+import KMPObservableViewModelSwiftUI
 import SwiftUI
 import shared
 
@@ -107,6 +108,8 @@ private final class LibraryStore: ObservableObject {
 
 struct HomeView: View {
   @StateObject private var library: LibraryStore
+  @StateViewModel private var downloadsViewModel: DownloadsViewModel =
+    Koin.instance.get()
   @State private var selection: AppDestination? = .library
   @State private var searchText = ""
   @State private var sortOrder: LibrarySortOrder = .recentlyAdded
@@ -201,14 +204,15 @@ struct HomeView: View {
       libraryView
 
     case .discover:
-      DiscoverView()
+      DiscoverView(
+        onViewDownloads: {
+          selection = .downloads
+        },
+        downloadsViewModel: downloadsViewModel
+      )
 
     case .downloads:
-      placeholderView(
-        title: "Downloads",
-        message: "Your downloaded comics will appear here.",
-        image: "arrow.down.circle"
-      )
+      DownloadsView(viewModel: downloadsViewModel)
 
     case .settings:
       CatalogSettingsView()

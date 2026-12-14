@@ -35,6 +35,8 @@ struct iOSApp: App {
   init() {
     Log().info(tag: TAG, message: "Starting Variant")
     Koin.start()
+    let downloadService: DownloadService = Koin.instance.get()
+    _ = downloadService.recoverInterruptedDownloads()
 
     guard
       let documentsDirectory = FileManager.default.urls(

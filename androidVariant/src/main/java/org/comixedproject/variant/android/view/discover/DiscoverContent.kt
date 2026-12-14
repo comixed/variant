@@ -50,6 +50,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.comixedproject.variant.android.VariantTheme
+import org.comixedproject.variant.download.DownloadItem
+import org.comixedproject.variant.model.catalog.CatalogConfiguration
 import org.comixedproject.variant.model.catalog.CatalogConnection
 import org.comixedproject.variant.model.catalog.CatalogContributor
 import org.comixedproject.variant.model.catalog.CatalogFeed
@@ -63,16 +65,53 @@ fun DiscoverContent(
   connections: List<CatalogConnection>,
   selectedConnection: CatalogConnection?,
   state: CatalogBrowsingState,
+  downloads: List<DownloadItem>,
+  downloadConfirmation: String?,
+  onViewDownloads: () -> Unit,
   onCatalogSelected: (CatalogConnection) -> Unit,
   onLinkSelected: (CatalogLink) -> Unit,
   onRefresh: () -> Unit,
   onBack: () -> Unit,
   loadCover: suspend (String) -> ByteArray?,
+  onDownload: (CatalogPublication) -> Unit,
+  downloadError: String?,
   modifier: Modifier = Modifier,
 ) {
   var catalogMenuExpanded by remember { mutableStateOf(false) }
   val error = state.error
   val feed = state.feed
+  val catalogId = selectedConnection?.configuration?.id
+
+  val downloadForPublication: (CatalogPublication) -> DownloadItem? = { publication ->
+    downloads.firstOrNull { download ->
+      if (download.catalogId != catalogId) {
+        return@firstOrNull false
+      }
+
+      val publicationIdentifier = publication.identifier?.takeIf { it.isNotBlank() }
+      val downloadIdentifier = download.publication.identifier?.takeIf { it.isNotBlank() }
+
+      if (publicationIdentifier != null && downloadIdentifier != null) {
+        return@firstOrNull publicationIdentifier == downloadIdentifier
+      }
+
+      val publicationHref = publication.href?.takeIf { it.isNotBlank() }
+      val downloadHref = download.publication.href?.takeIf { it.isNotBlank() }
+
+      if (publicationHref != null && downloadHref != null) {
+        return@firstOrNull publicationHref == downloadHref
+      }
+
+      val publicationAcquisitionHrefs =
+        publication.acquisitionLinks.mapNotNull { it.href.takeIf(String::isNotBlank) }.toSet()
+      val downloadAcquisitionHrefs =
+        download.publication.acquisitionLinks
+          .mapNotNull { it.href.takeIf(String::isNotBlank) }
+          .toSet()
+
+      publicationAcquisitionHrefs.intersect(downloadAcquisitionHrefs).isNotEmpty()
+    }
+  }
 
   Column(
     modifier = modifier.fillMaxSize().padding(24.dp),
@@ -146,6 +185,21 @@ fun DiscoverContent(
       }
     }
 
+    downloadConfirmation?.let { message ->
+      Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+          modifier = Modifier.fillMaxWidth().padding(12.dp),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          Text(message, modifier = Modifier.weight(1f))
+          Button(onClick = onViewDownloads) { Text("View downloads") }
+        }
+      }
+    }
+
+    downloadError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+
     when {
       connections.isEmpty() -> Unit
 
@@ -187,69 +241,16 @@ fun DiscoverContent(
           modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
           verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-          CatalogFeedContent(feed = feed, onLinkSelected = onLinkSelected, loadCover = loadCover)
+          CatalogFeedContent(
+            feed = feed,
+            onLinkSelected = onLinkSelected,
+            onDownload = onDownload,
+            downloadForPublication = downloadForPublication,
+            loadCover = loadCover,
+          )
         }
       }
     }
-  }
-}
-
-@Composable
-private fun CatalogFeedContent(
-  feed: CatalogFeed,
-  onLinkSelected: (CatalogLink) -> Unit,
-  loadCover: suspend (String) -> ByteArray?,
-) {
-  Text(feed.title, style = MaterialTheme.typography.titleLarge)
-
-  if (feed.navigation.isNotEmpty()) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      Text("Browse", style = MaterialTheme.typography.titleMedium)
-      feed.navigation.forEach { link ->
-        CatalogNavigationCard(link = link, onClick = { onLinkSelected(link) })
-      }
-    }
-  }
-
-  feed.groups.forEach { group ->
-    CatalogGroupContent(group = group, onLinkSelected = onLinkSelected, loadCover = loadCover)
-  }
-
-  if (feed.publications.isNotEmpty()) {
-    Text("Publications", style = MaterialTheme.typography.titleMedium)
-    feed.publications.forEach { publication ->
-      CatalogPublicationCard(publication = publication, loadCover = loadCover)
-    }
-  }
-
-  if (feed.navigation.isEmpty() && feed.groups.isEmpty() && feed.publications.isEmpty()) {
-    Text("This catalog contains no browseable entries.")
-  }
-}
-
-@Composable
-private fun CatalogGroupContent(
-  group: CatalogGroup,
-  onLinkSelected: (CatalogLink) -> Unit,
-  loadCover: suspend (String) -> ByteArray?,
-) {
-  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    Text(group.title, style = MaterialTheme.typography.titleMedium)
-
-    group.navigation.forEach { link ->
-      CatalogNavigationCard(link = link, onClick = { onLinkSelected(link) })
-    }
-
-    group.publications.forEach { publication ->
-      CatalogPublicationCard(publication = publication, loadCover = loadCover)
-    }
-  }
-}
-
-@Composable
-private fun CatalogNavigationCard(link: CatalogLink, onClick: () -> Unit) {
-  OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-    Text(text = link.title ?: link.href, modifier = Modifier.weight(1f))
   }
 }
 
@@ -259,10 +260,7 @@ private fun DiscoverContentPreview() {
   val connection =
     CatalogConnection(
       configuration =
-        org.comixedproject.variant.model.catalog.CatalogConfiguration(
-          name = "Example Comics",
-          rootUrl = "https://example.com/opds",
-        )
+        CatalogConfiguration(name = "Example Comics", rootUrl = "https://example.com/opds")
     )
 
   val feed =
@@ -304,11 +302,16 @@ private fun DiscoverContentPreview() {
       connections = listOf(connection),
       selectedConnection = connection,
       state = CatalogBrowsingState(feed = feed),
+      downloads = emptyList(),
+      downloadConfirmation = null,
+      onViewDownloads = {},
       onCatalogSelected = {},
       onLinkSelected = {},
       onRefresh = {},
       onBack = {},
       loadCover = { null },
+      onDownload = {},
+      downloadError = null,
     )
   }
 }

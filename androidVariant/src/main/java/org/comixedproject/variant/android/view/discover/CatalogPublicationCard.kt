@@ -29,8 +29,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BrokenImage
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,13 +43,17 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.comixedproject.variant.android.VariantTheme
+import org.comixedproject.variant.download.DownloadItem
+import org.comixedproject.variant.download.DownloadStatus
 import org.comixedproject.variant.model.catalog.CatalogContributor
 import org.comixedproject.variant.model.catalog.CatalogPublication
 
 @Composable
 fun CatalogPublicationCard(
   publication: CatalogPublication,
+  download: DownloadItem?,
   loadCover: suspend (String) -> ByteArray?,
+  onDownload: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val coverUrl = publication.coverUrl
@@ -64,6 +70,7 @@ fun CatalogPublicationCard(
           }
       }
       .value
+
   Card(modifier = modifier.fillMaxWidth()) {
     Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
       if (coverImage != null) {
@@ -105,6 +112,44 @@ fun CatalogPublicationCard(
         publication.description?.let {
           Text(text = it, style = MaterialTheme.typography.bodySmall, maxLines = 4)
         }
+
+        when (download?.status) {
+          DownloadStatus.QUEUED -> {
+            Text("Queued", style = MaterialTheme.typography.labelLarge)
+          }
+          DownloadStatus.DOWNLOADING -> {
+            Text("Downloading", style = MaterialTheme.typography.labelLarge)
+            val totalBytes = download.totalBytes
+            if (totalBytes != null && totalBytes > 0) {
+              LinearProgressIndicator(
+                progress = { download.downloadedBytes.toFloat() / totalBytes },
+                modifier = Modifier.fillMaxWidth(),
+              )
+              Text(
+                "${download.downloadedBytes / 1024} KB of ${totalBytes / 1024} KB",
+                style = MaterialTheme.typography.bodySmall,
+              )
+            } else {
+              LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+          }
+          DownloadStatus.COMPLETED -> {
+            Text("Downloaded", style = MaterialTheme.typography.labelLarge)
+          }
+          DownloadStatus.FAILED -> {
+            Text(
+              download.errorMessage ?: "Download failed",
+              color = MaterialTheme.colorScheme.error,
+              style = MaterialTheme.typography.bodySmall,
+            )
+            Button(onClick = onDownload) { Text("Retry download") }
+          }
+          DownloadStatus.CANCELLED -> {
+            Text("Cancelled", style = MaterialTheme.typography.labelLarge)
+            Button(onClick = onDownload) { Text("Download again") }
+          }
+          null -> Button(onClick = onDownload) { Text("Download") }
+        }
       }
     }
   }
@@ -115,14 +160,17 @@ fun CatalogPublicationCard(
 private fun CatalogPublicationCardPreview() {
   VariantTheme {
     CatalogPublicationCard(
-      CatalogPublication(
-        title = "The Amazing Adventures",
-        subtitle = "Volume One",
-        authors = listOf(CatalogContributor(name = "A. Author")),
-        published = "2026",
-        description = "An exciting collection of comic book adventures.",
-      ),
+      publication =
+        CatalogPublication(
+          title = "The Amazing Adventures",
+          subtitle = "Volume One",
+          authors = listOf(CatalogContributor(name = "A. Author")),
+          published = "2026",
+          description = "An exciting collection of comic book adventures.",
+        ),
+      download = null,
       loadCover = { null },
+      onDownload = {},
       modifier = Modifier.padding(16.dp),
     )
   }
