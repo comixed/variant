@@ -5,6 +5,7 @@ Variant is a digital comic reading application for Android tables and iPads.
 # Status
 
 [![Quality gate](https://sonarcloud.io/api/project_badges/quality_gate?project=comixed_variant)](https://sonarcloud.io/dashboard?id=comixed_variant)\
+[![Github All Releases](https://img.shields.io/github/downloads/comixed/variant/total.svg)](https://github.com/comixed/variant/releases)\
 [![Build and Release](https://github.com/comixed/variant/actions/workflows/build.yml/badge.svg)](https://github.com/comixed/variant/actions/workflows/build.yml)
 
 # Project Roadmap And Vision Statement
