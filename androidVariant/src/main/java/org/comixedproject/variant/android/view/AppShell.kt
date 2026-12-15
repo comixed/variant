@@ -19,6 +19,7 @@
 package org.comixedproject.variant.android.view
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -30,6 +31,7 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,61 +40,78 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.comixedproject.variant.android.view.discover.DiscoverScreen
 import org.comixedproject.variant.android.view.downloads.DownloadsScreen
+import org.comixedproject.variant.android.view.reading.ComicReaderScreen
 import org.comixedproject.variant.android.view.settings.CatalogSettingsScreen
+import org.comixedproject.variant.model.library.ComicBook
 
 @Composable
 fun AppShell() {
   var currentDestination by rememberSaveable { mutableStateOf(AppDestination.LIBRARY) }
+  var selectedComic by remember { mutableStateOf<ComicBook?>(null) }
 
-  NavigationSuiteScaffold(
-    navigationSuiteItems = {
-      AppDestination.entries.forEach { destination ->
-        item(
-          icon = {
-            Icon(
-              imageVector = destination.icon,
-              contentDescription = stringResource(destination.label),
+  Box(modifier = Modifier.fillMaxSize()) {
+    NavigationSuiteScaffold(
+      navigationSuiteItems = {
+        AppDestination.entries.forEach { destination ->
+          item(
+            icon = {
+              Icon(
+                imageVector = destination.icon,
+                contentDescription = stringResource(destination.label),
+              )
+            },
+            label = { Text(stringResource(destination.label)) },
+            selected = currentDestination == destination,
+            onClick = { currentDestination = destination },
+          )
+        }
+      }
+    ) {
+      Scaffold { contentPadding ->
+        when (currentDestination) {
+          AppDestination.LIBRARY ->
+            LibraryScreen(
+              onComicSelected = { selectedComic = it },
+              modifier = Modifier.padding(contentPadding),
             )
-          },
-          label = { Text(stringResource(destination.label)) },
-          selected = currentDestination == destination,
-          onClick = { currentDestination = destination },
-        )
+
+          AppDestination.DISCOVER ->
+            DiscoverScreen(
+              modifier = Modifier.padding(contentPadding),
+              onViewDownloads = { currentDestination = AppDestination.DOWNLOADS },
+            )
+
+          AppDestination.DOWNLOADS -> DownloadsScreen(modifier = Modifier.padding(contentPadding))
+
+          AppDestination.SETTINGS ->
+            CatalogSettingsScreen(modifier = Modifier.padding(contentPadding))
+
+          else ->
+            Column(
+              modifier = Modifier.fillMaxSize().padding(contentPadding).padding(24.dp),
+              horizontalAlignment = Alignment.CenterHorizontally,
+              verticalArrangement = Arrangement.Center,
+            ) {
+              Text(
+                text = stringResource(currentDestination.title),
+                style = MaterialTheme.typography.headlineMedium,
+              )
+              Text(
+                text = stringResource(currentDestination.description),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(top = 8.dp),
+              )
+            }
+        }
       }
     }
-  ) {
-    Scaffold { contentPadding ->
-      when (currentDestination) {
-        AppDestination.LIBRARY -> LibraryScreen(modifier = Modifier.padding(contentPadding))
 
-        AppDestination.DISCOVER ->
-          DiscoverScreen(
-            modifier = Modifier.padding(contentPadding),
-            onViewDownloads = { currentDestination = AppDestination.DOWNLOADS },
-          )
-
-        AppDestination.DOWNLOADS -> DownloadsScreen(modifier = Modifier.padding(contentPadding))
-
-        AppDestination.SETTINGS ->
-          CatalogSettingsScreen(modifier = Modifier.padding(contentPadding))
-
-        else ->
-          Column(
-            modifier = Modifier.fillMaxSize().padding(contentPadding).padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-          ) {
-            Text(
-              text = stringResource(currentDestination.title),
-              style = MaterialTheme.typography.headlineMedium,
-            )
-            Text(
-              text = stringResource(currentDestination.description),
-              style = MaterialTheme.typography.bodyLarge,
-              modifier = Modifier.padding(top = 8.dp),
-            )
-          }
-      }
+    selectedComic?.let { comic ->
+      ComicReaderScreen(
+        comic = comic,
+        onClose = { selectedComic = null },
+        modifier = Modifier.fillMaxSize(),
+      )
     }
   }
 }

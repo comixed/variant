@@ -114,6 +114,7 @@ struct HomeView: View {
   @State private var searchText = ""
   @State private var sortOrder: LibrarySortOrder = .recentlyAdded
   @State private var layout: LibraryLayout = .grid
+  @State private var selectedComic: ComicBook?
 
   init(libraryDirectory: URL) {
     _library = StateObject(
@@ -174,22 +175,32 @@ struct HomeView: View {
   }
 
   var body: some View {
-    NavigationSplitView {
-      List(selection: $selection) {
-        ForEach(AppDestination.allCases) { destination in
-          NavigationLink(value: destination) {
-            Label(
-              destination.title,
-              systemImage: destination.systemImage
-            )
+    ZStack {
+      NavigationSplitView {
+        List(selection: $selection) {
+          ForEach(AppDestination.allCases) { destination in
+            NavigationLink(value: destination) {
+              Label(
+                destination.title,
+                systemImage: destination.systemImage
+              )
+            }
           }
         }
+        .navigationTitle("Variant")
+        .listStyle(.sidebar)
+      } detail: {
+        NavigationStack {
+          destinationView
+        }
       }
-      .navigationTitle("Variant")
-      .listStyle(.sidebar)
-    } detail: {
-      NavigationStack {
-        destinationView
+
+      if let comic = selectedComic {
+        ComicReaderView(comic: comic) {
+          selectedComic = nil
+        }
+        .ignoresSafeArea()
+        .zIndex(1)
       }
     }
     .task {
@@ -265,6 +276,10 @@ struct HomeView: View {
           ) {
             ForEach(filteredComics, id: \.path) { comic in
               ComicGridCard(comic: comic)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                  selectedComic = comic
+                }
             }
           }
           .padding(24)
@@ -273,6 +288,10 @@ struct HomeView: View {
       } else {
         List(filteredComics, id: \.path) { comic in
           ComicListRow(comic: comic)
+            .contentShape(Rectangle())
+            .onTapGesture {
+              selectedComic = comic
+            }
         }
         .listStyle(.plain)
       }

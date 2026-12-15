@@ -37,7 +37,7 @@ import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.model.library.ComicBook
 
 @Composable
-fun ComicListItem(comic: ComicBook) {
+fun ComicListItem(comic: ComicBook, onClick: () -> Unit = {}) {
   val title = comic.metadata.series.ifBlank { comic.metadata.title.ifBlank { comic.filename } }
 
   val details =
@@ -48,7 +48,7 @@ fun ComicListItem(comic: ComicBook) {
       )
       .joinToString(" · ")
 
-  Card(modifier = Modifier.fillMaxWidth()) {
+  Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
     Row(
       modifier = Modifier.fillMaxWidth().padding(16.dp),
       horizontalArrangement = Arrangement.spacedBy(16.dp),
