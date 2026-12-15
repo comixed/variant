@@ -49,8 +49,8 @@ public object MetadataAPI {
       metadata.title = decoded.title.value
       metadata.notes = decoded.notes.value
       metadata.summary = decoded.summary.value
-      metadata.year = decoded.year
-      metadata.month = decoded.month
+      metadata.year = decoded.year.value.toIntOrNull() ?: 0
+      metadata.month = decoded.month.value.toIntOrNull() ?: 0
     } catch (error: Exception) {
       Log.error(TAG, "Failed to extract metadata: ${error.message}")
       error.printStackTrace()

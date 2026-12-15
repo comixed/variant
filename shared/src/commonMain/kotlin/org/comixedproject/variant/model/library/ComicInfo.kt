@@ -31,9 +31,9 @@ data class ComicInfo(
   @XmlSerialName(value = "Number") val issueNumber: ComicInfoElement = ComicInfoElement(),
   @XmlSerialName(value = "Title") val title: ComicInfoElement = ComicInfoElement(),
   @XmlSerialName(value = "Summary") val summary: ComicInfoElement = ComicInfoElement(),
-  @XmlSerialName(value = "Note") val notes: ComicInfoElement = ComicInfoElement(),
-  @XmlSerialName(value = "Year") val year: Int = 0,
-  @XmlSerialName(value = "Month") val month: Int = 0,
+  @XmlSerialName(value = "Notes") val notes: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "Year") val year: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "Month") val month: ComicInfoElement = ComicInfoElement(),
 )
 
 @Serializable data class ComicInfoElement(@XmlValue val value: String = "")

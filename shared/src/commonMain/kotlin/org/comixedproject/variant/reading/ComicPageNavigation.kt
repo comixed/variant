@@ -1,6 +1,6 @@
 /*
  * Variant - A digital comic book reading application for the iPad and Android tablets.
- * Copyright (C) 2025, The ComiXed Project
+ * Copyright (C) 2026, The ComiXed Project
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -16,25 +16,16 @@
  * along with this program. If not, see <http://www.gnu.org/licenses>
  */
 
-import KMPObservableViewModelSwiftUI
-import SwiftUI
-import shared
+package org.comixedproject.variant.reading
 
-private let TAG = "ReadingView"
-
-struct ReadingView: View {
-  let comicBook: ComicBook
-
-  var onStopReading: () -> Void
-
-  var body: some View {
-    PageNavigationView(
-      comicBook: self.comicBook,
-      onStopReading: { onStopReading() }
-    )
+object ComicPageNavigation {
+  fun previousPageIndex(currentIndex: Int, pageCount: Int): Int {
+    if (pageCount <= 0) return 0
+    return (currentIndex.coerceIn(0, pageCount - 1) - 1).coerceAtLeast(0)
   }
-}
 
-#Preview {
-  ReadingView(comicBook: COMIC_BOOK_LIST[0], onStopReading: {})
+  fun nextPageIndex(currentIndex: Int, pageCount: Int): Int {
+    if (pageCount <= 0) return 0
+    return (currentIndex.coerceIn(0, pageCount - 1) + 1).coerceAtMost(pageCount - 1)
+  }
 }

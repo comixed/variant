@@ -35,8 +35,8 @@ import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.model.library.ComicBook
 
 @Composable
-fun ComicGridItem(comic: ComicBook) {
-  Card(modifier = Modifier.fillMaxWidth()) {
+fun ComicGridItem(comic: ComicBook, onClick: () -> Unit = {}) {
+  Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
     Column(
       modifier = Modifier.fillMaxWidth().padding(12.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),

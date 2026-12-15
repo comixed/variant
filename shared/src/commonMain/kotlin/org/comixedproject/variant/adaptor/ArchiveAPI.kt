@@ -27,48 +27,55 @@ import org.comixedproject.variant.model.library.ComicPage
 import org.comixedproject.variant.platform.Log
 
 private const val TAG = "ArchiveAPI"
-private const val UNKNOWN_METADATA = "Unknown"
 
 public object ArchiveAPI {
-  val coverCache = ConcurrentMutableMap<String, ByteArray?>()
-  var cachedComic = ""
-  val pageCache = ConcurrentMutableMap<String, ByteArray?>()
+  private val imageCache = ConcurrentMutableMap<String, ByteArray?>()
 
+  /** Invalidates all cached images belonging to the specified comic archive. */
   fun invalidateComic(comicFilename: String) {
-    val prefix = "$comicFilename:"
+    val prefix = cacheKeyPrefix(comicFilename)
 
-    coverCache.block { cache ->
+    imageCache.block { cache ->
       cache.keys.filter { it.startsWith(prefix) }.forEach { cache.remove(it) }
     }
 
-    if (cachedComic == comicFilename) {
-      pageCache.clear()
-      cachedComic = ""
-    }
-
-    Log.debug(TAG, "Invalidated image caches for comic: $comicFilename")
+    Log.debug(TAG, "Invalidated image cache for comic: $comicFilename")
   }
 
+  /**
+   * Loads a comic's metadata and image page list from its archive.
+   *
+   * Image pages are sorted by filename, ignoring case, with a case-sensitive tie-breaker to ensure
+   * deterministic ordering across platforms.
+   */
   suspend fun loadComicBook(archive: File): ComicBook {
     val pages = mutableListOf<ComicPage>()
-    var metadata = ComicBookMetadata()
+    val metadata = ComicBookMetadata()
 
     Log.debug(TAG, "Loading comic archive entries: ${archive.path}")
+
     try {
       ZipFile(archive).use { zip ->
-        zip.map.forEach { entry ->
+        val entries =
+          zip.map.entries.sortedWith(
+            compareBy<Map.Entry<String, *>> { it.key.lowercase() }.thenBy { it.key }
+          )
+
+        entries.forEach { entry ->
           val filename = entry.key
-          Log.debug(TAG, "Found entry: ${filename}")
-          if (filename.endsWith("ComicInfo.xml")) {
-            var content = ""
-            zip.readTextEntry(filename) { text, last ->
-              content += text
-              if (last) {
-                MetadataAPI.loadMetadata(metadata, content)
+
+          when {
+            filename.endsWith("ComicInfo.xml", ignoreCase = true) -> {
+              val content = StringBuilder()
+              zip.readTextEntry(filename) { text, last ->
+                content.append(text)
+                if (last) {
+                  MetadataAPI.loadMetadata(metadata, content.toString())
+                }
               }
             }
-          } else if (isImageFile(filename)) {
-            pages.add(ComicPage(filename))
+
+            isImageFile(filename) -> pages.add(ComicPage(filename))
           }
         }
       }
@@ -76,68 +83,76 @@ public object ArchiveAPI {
       Log.error(TAG, "Failed to load comic file entries for ${archive.name}: ${error.message}")
       error.printStackTrace()
     }
-    val result =
-      ComicBook(
-        archive.fullPath,
-        archive.name,
-        archive.size.toLong(),
-        archive.lastModifiedEpoch,
-        metadata,
-        pages,
-      )
-    return result
+
+    return ComicBook(
+      archive.fullPath,
+      archive.name,
+      archive.size.toLong(),
+      archive.lastModifiedEpoch,
+      metadata,
+      pages,
+    )
   }
 
-  suspend fun loadCover(comicFilename: String, pageFilename: String): ByteArray? {
-    val key = "${comicFilename}:${pageFilename}"
+  /** Loads a comic's cover image, using the shared image cache. */
+  suspend fun loadCover(comicFilename: String, pageFilename: String): ByteArray? =
+    loadImage(comicFilename, pageFilename)
 
-    if (coverCache.contains(key)) {
-      Log.debug(TAG, "Retrieving cached cover for comic: ${comicFilename}")
-      return coverCache.get(key)
+  /** Loads an individual comic page, using the shared image cache. */
+  suspend fun loadPage(comicFilename: String, pageFilename: String): ByteArray? =
+    loadImage(comicFilename, pageFilename)
+
+  private suspend fun loadImage(comicFilename: String, pageFilename: String): ByteArray? {
+    val key = cacheKey(comicFilename, pageFilename)
+
+    if (imageCache.contains(key)) {
+      Log.debug(TAG, "Retrieving cached image: $key")
+      return imageCache.get(key)
     }
 
-    val image = loadImageFromFile(comicFilename, pageFilename)
-    Log.debug(TAG, "Caching cover image: ${key}")
-    coverCache.put(key, image)
-    Log.debug(TAG, "Returning ${image?.size} bytes for ${key}")
+    val image = loadImageFromArchive(comicFilename, pageFilename)
+    imageCache.put(key, image)
+
+    Log.debug(TAG, "Cached image $key (${image?.size ?: 0} bytes)")
     return image
   }
 
-  suspend fun loadPage(comicFilename: String, pageFilename: String): ByteArray? {
-    if (!cachedComic.equals(comicFilename)) {
-      Log.debug(TAG, "Resetting page caching for comic: ${comicFilename}")
-      pageCache.clear()
-      cachedComic = comicFilename
-    } else if (pageCache.contains(pageFilename)) {
-      Log.debug(TAG, "Retrieving cached page for comic: ${comicFilename}:${pageFilename}")
-      return pageCache.get(pageFilename)
-    }
+  private suspend fun loadImageFromArchive(
+    comicFilename: String,
+    pageFilename: String,
+  ): ByteArray? {
+    Log.debug(TAG, "Loading image from archive: $comicFilename:$pageFilename")
 
-    val image = loadImageFromFile(comicFilename, pageFilename)
-    Log.debug(TAG, "Caching page for comic: ${pageFilename}")
-    pageCache.put(pageFilename, image)
-    return image
-  }
-
-  private suspend fun loadImageFromFile(comicFilename: String, pageFilename: String): ByteArray? {
-    Log.debug(TAG, "Loading image from file: ${comicFilename}:${pageFilename}")
     var result: ByteArray? = null
+
     try {
       ZipFile(File(comicFilename)).use { zip ->
-        zip.map.forEach { entry ->
-          if (entry.key.equals(pageFilename)) {
-            zip.readEntry(entry.value) { _, content, _, last ->
-              if (result != null) {
-                result = result!! + content
-              } else {
-                result = content
+        val entry = zip.map[pageFilename]
+        if (entry != null) {
+          val chunks = mutableListOf<ByteArray>()
+          var totalSize = 0
+
+          zip.readEntry(entry) { _, content, count, _ ->
+            val chunk = content.copyOf(count.toInt())
+            chunks.add(chunk)
+            totalSize += chunk.size
+          }
+
+          result =
+            ByteArray(totalSize).also { bytes ->
+              var offset = 0
+              chunks.forEach { chunk ->
+                chunk.copyInto(bytes, destinationOffset = offset)
+                offset += chunk.size
               }
             }
-          }
         }
       }
     } catch (error: Exception) {
-      Log.error(TAG, "Failed to load comic file entries for ${comicFilename}: ${error.message}")
+      Log.error(
+        TAG,
+        "Failed to load archive entry $pageFilename from $comicFilename: ${error.message}",
+      )
       error.printStackTrace()
     }
 
@@ -145,9 +160,15 @@ public object ArchiveAPI {
   }
 
   private fun isImageFile(filename: String): Boolean {
-    return filename.endsWith(".jpg") ||
-      filename.endsWith(".jpeg") ||
-      filename.endsWith(".gif") ||
-      filename.endsWith(".png")
+    val normalized = filename.lowercase()
+    return normalized.endsWith(".jpg") ||
+      normalized.endsWith(".jpeg") ||
+      normalized.endsWith(".gif") ||
+      normalized.endsWith(".png")
   }
+
+  private fun cacheKeyPrefix(comicFilename: String): String = "$comicFilename:"
+
+  private fun cacheKey(comicFilename: String, pageFilename: String): String =
+    "${cacheKeyPrefix(comicFilename)}$pageFilename"
 }
