@@ -22,20 +22,6 @@ import shared
 
 private let TAG = "HomeView"
 
-private enum LibraryLayout {
-  case grid
-  case list
-}
-
-private enum LibrarySortOrder: String, CaseIterable, Identifiable {
-  case recentlyAdded = "Recently added"
-  case series = "Series"
-  case issueNumber = "Issue number"
-  case title = "Title"
-
-  var id: String { rawValue }
-}
-
 @MainActor
 private final class LibraryStore: ObservableObject {
   @Published private(set) var comics: [ComicBook] = []
@@ -91,7 +77,6 @@ private final class LibraryStore: ObservableObject {
           )
           loadedComics.append(comic)
         } catch {
-          // A damaged archive should not prevent other comics from loading.
           print(
             "Unable to read comic archive \(url.lastPathComponent): "
               + error.localizedDescription
@@ -112,11 +97,18 @@ struct HomeView: View {
     Koin.instance.get()
   @State private var selection: AppDestination? = .library
   @State private var searchText = ""
-  @State private var sortOrder: LibrarySortOrder = .recentlyAdded
-  @State private var layout: LibraryLayout = .grid
+  @State private var grouping: LibraryGrouping
+  @State private var layout: LibraryLayoutPreference
+  @State private var expandedGroups: [String: Bool] = [:]
   @State private var selectedComic: ComicBook?
 
+  private let groupingRepository: LibraryGroupingRepository
+
   init(libraryDirectory: URL) {
+    let repository: LibraryGroupingRepository = Koin.instance.get()
+    groupingRepository = repository
+    _grouping = State(initialValue: repository.getGrouping())
+    _layout = State(initialValue: repository.getLayout())
     _library = StateObject(
       wrappedValue: LibraryStore(directory: libraryDirectory)
     )
@@ -125,7 +117,7 @@ struct HomeView: View {
   private var filteredComics: [ComicBook] {
     let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
 
-    let matching = library.comics.filter { comic in
+    return library.comics.filter { comic in
       guard !query.isEmpty else { return true }
 
       let metadata = comic.metadata
@@ -139,39 +131,25 @@ struct HomeView: View {
         $0.localizedCaseInsensitiveContains(query)
       }
     }
+  }
 
-    switch sortOrder {
-    case .recentlyAdded:
-      return matching.sorted { $0.lastModified > $1.lastModified }
+  private var comicGroups: [LibraryComicGroup] {
+    grouping.group(comics: filteredComics)
+  }
 
-    case .series:
-      return matching.sorted {
-        seriesName($0).localizedStandardCompare(seriesName($1))
-          == .orderedAscending
-      }
+  private func isGroupExpanded(_ title: String) -> Bool {
+    expandedGroups[title]
+      ?? groupingRepository.isGroupExpanded(grouping: grouping, title: title)
+  }
 
-    case .issueNumber:
-      return matching.sorted {
-        let lhs =
-          Double($0.metadata.issueNumber)
-          ?? Double.greatestFiniteMagnitude
-        let rhs =
-          Double($1.metadata.issueNumber)
-          ?? Double.greatestFiniteMagnitude
-
-        if lhs != rhs { return lhs < rhs }
-
-        return $0.metadata.issueNumber.localizedStandardCompare(
-          $1.metadata.issueNumber
-        ) == .orderedAscending
-      }
-
-    case .title:
-      return matching.sorted {
-        titleName($0).localizedStandardCompare(titleName($1))
-          == .orderedAscending
-      }
-    }
+  private func toggleGroup(_ title: String) {
+    let expanded = !isGroupExpanded(title)
+    expandedGroups[title] = expanded
+    groupingRepository.saveGroupExpanded(
+      grouping: grouping,
+      title: title,
+      expanded: expanded
+    )
   }
 
   var body: some View {
@@ -274,45 +252,103 @@ struct HomeView: View {
             alignment: .leading,
             spacing: 24
           ) {
-            ForEach(filteredComics, id: \.path) { comic in
-              ComicGridCard(comic: comic)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                  selectedComic = comic
+            ForEach(comicGroups, id: \.title) { group in
+              Section {
+                if isGroupExpanded(group.title) {
+                  ForEach(group.comics, id: \.path) { comic in
+                    ComicGridCard(comic: comic)
+                      .contentShape(Rectangle())
+                      .onTapGesture {
+                        selectedComic = comic
+                      }
+                  }
                 }
+              } header: {
+                Button {
+                  toggleGroup(group.title)
+                } label: {
+                  HStack {
+                    Image(
+                      systemName: isGroupExpanded(group.title)
+                        ? "chevron.down"
+                        : "chevron.right"
+                    )
+                    Text(group.title)
+                      .font(.headline)
+                    Spacer()
+                  }
+                  .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .leading)
+              }
             }
           }
           .padding(24)
         }
 
       } else {
-        List(filteredComics, id: \.path) { comic in
-          ComicListRow(comic: comic)
-            .contentShape(Rectangle())
-            .onTapGesture {
-              selectedComic = comic
+        List {
+          ForEach(comicGroups, id: \.title) { group in
+            Section {
+              if isGroupExpanded(group.title) {
+                ForEach(group.comics, id: \.path) { comic in
+                  ComicListRow(comic: comic)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                      selectedComic = comic
+                    }
+                }
+              }
+            } header: {
+              Button {
+                toggleGroup(group.title)
+              } label: {
+                HStack {
+                  Image(
+                    systemName: isGroupExpanded(group.title)
+                      ? "chevron.down"
+                      : "chevron.right"
+                  )
+                  Text(group.title)
+                  Spacer()
+                }
+                .contentShape(Rectangle())
+              }
+              .buttonStyle(.plain)
+              .frame(maxWidth: .infinity, alignment: .leading)
             }
+          }
         }
         .listStyle(.plain)
       }
     }
     .navigationTitle("Your Library")
     .searchable(text: $searchText, prompt: "Search comics")
+    .onChange(of: grouping) { _, newGrouping in
+      expandedGroups.removeAll()
+      groupingRepository.saveGrouping(grouping: newGrouping)
+    }
     .toolbar {
       ToolbarItemGroup(placement: .navigationBarTrailing) {
         Menu {
-          Picker("Sort by", selection: $sortOrder) {
-            ForEach(LibrarySortOrder.allCases) { order in
-              Text(order.rawValue).tag(order)
-            }
+          Picker("Group by", selection: $grouping) {
+            Text("Publisher").tag(LibraryGrouping.publisher)
+            Text("Series").tag(LibraryGrouping.series)
+            Text("Cover Year").tag(LibraryGrouping.coverYear)
+            Text("Ungrouped").tag(LibraryGrouping.ungrouped)
           }
         } label: {
-          Image(systemName: "arrow.up.arrow.down")
+          Image(systemName: "rectangle.3.group")
         }
-        .accessibilityLabel("Sort library")
+        .accessibilityLabel("Group library")
 
         Button {
-          layout = layout == .grid ? .list : .grid
+          layout =
+            layout == .grid
+            ? .list
+            : .grid
+          groupingRepository.saveLayout(layout: layout)
         } label: {
           Image(
             systemName: layout == .grid
@@ -333,39 +369,6 @@ struct HomeView: View {
         .accessibilityLabel("Refresh library")
       }
     }
-  }
-
-  private func placeholderView(
-    title: String,
-    message: String,
-    image: String
-  ) -> some View {
-    ContentStateView(
-      title: title,
-      message: message,
-      image: image,
-      action: nil
-    )
-    .navigationTitle(title)
-  }
-
-  private func seriesName(_ comic: ComicBook) -> String {
-    let series = comic.metadata.series.trimmingCharacters(
-      in: .whitespacesAndNewlines
-    )
-    return series.isEmpty ? titleName(comic) : series
-  }
-
-  private func titleName(_ comic: ComicBook) -> String {
-    let title = comic.metadata.title.trimmingCharacters(
-      in: .whitespacesAndNewlines
-    )
-    if !title.isEmpty { return title }
-
-    let series = comic.metadata.series.trimmingCharacters(
-      in: .whitespacesAndNewlines
-    )
-    return series.isEmpty ? comic.filename : series
   }
 }
 

@@ -26,6 +26,7 @@ import org.comixedproject.variant.database.CatalogResponseStore
 import org.comixedproject.variant.database.SqlDelightDownloadRecordStore
 import org.comixedproject.variant.download.DownloadRecordStore
 import org.comixedproject.variant.download.DownloadService
+import org.comixedproject.variant.model.library.LibraryGroupingRepository
 import org.comixedproject.variant.viewmodel.CatalogBrowsingViewModel
 import org.comixedproject.variant.viewmodel.CatalogSettingsViewModel
 import org.comixedproject.variant.viewmodel.DownloadsViewModel
@@ -43,6 +44,7 @@ object Modules {
   }
 
   val repositories = module {
+    single { LibraryGroupingRepository(get()) }
     single { CatalogConfigurationRepository(get()) }
     single { CatalogConnectionService(get(), get()) }
     factory { CatalogRepository(get(), get(), get()) }
