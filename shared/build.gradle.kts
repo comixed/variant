@@ -36,6 +36,7 @@ kotlin {
       implementation(libs.ktor.client.android)
       implementation(libs.multiplatform.settings)
       implementation(libs.bundles.readium)
+      implementation(libs.androidx.documentfile)
     }
 
     iosMain.dependencies {

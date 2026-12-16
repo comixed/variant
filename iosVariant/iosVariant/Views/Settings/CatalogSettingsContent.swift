@@ -32,6 +32,8 @@ struct CatalogSettingsContent: View {
 
   var body: some View {
     List {
+      CatalogStorageSection()
+
       Section {
         if connections.isEmpty {
           VStack(spacing: 12) {

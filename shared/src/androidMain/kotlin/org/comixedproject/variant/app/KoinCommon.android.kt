@@ -27,18 +27,22 @@ import io.ktor.client.engine.android.Android
 import org.comixedproject.variant.catalog.AndroidCatalogCredentialStore
 import org.comixedproject.variant.catalog.CatalogCredentialStore
 import org.comixedproject.variant.database.VariantDb
-import org.comixedproject.variant.download.AndroidDownloadFileStore
+import org.comixedproject.variant.download.AndroidLibraryStorage
 import org.comixedproject.variant.download.DownloadFileStore
 import org.comixedproject.variant.opds.CatalogParser
 import org.comixedproject.variant.opds.ReadiumCatalogParserAdapter
+import org.comixedproject.variant.storage.LibraryStorage
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
 actual val platformModule: Module = module {
-  single<DownloadFileStore> { AndroidDownloadFileStore(VariantAppContext.get()) }
-  single<SqlDriver> { AndroidSqliteDriver(VariantDb.Schema, get(), "VariantDb") }
-
   single<Settings> { SharedPreferencesSettings(get()) }
+
+  single { AndroidLibraryStorage(context = VariantAppContext.get(), settings = get()) }
+  single<DownloadFileStore> { get<AndroidLibraryStorage>() }
+  single<LibraryStorage> { get<AndroidLibraryStorage>() }
+
+  single<SqlDriver> { AndroidSqliteDriver(VariantDb.Schema, get(), "VariantDb") }
 
   single<HttpClient> { HttpClient(Android) { expectSuccess = false } }
 

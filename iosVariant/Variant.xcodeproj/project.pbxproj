@@ -39,6 +39,7 @@
 		F100000130D00000008598A7 /* DownloadsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000230D00000008598A7 /* DownloadsView.swift */; };
 		F100000330D00000008598A7 /* DownloadRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000430D00000008598A7 /* DownloadRow.swift */; };
 		F100000530D00000008598A7 /* DownloadsContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = F100000630D00000008598A7 /* DownloadsContent.swift */; };
+		E100000130D00000008598A7 /* CatalogStorageSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = E100000230D00000008598A7 /* CatalogStorageSection.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -86,6 +87,7 @@
 		F100000230D00000008598A7 /* DownloadsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadsView.swift; sourceTree = "<group>"; };
 		F100000430D00000008598A7 /* DownloadRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadRow.swift; sourceTree = "<group>"; };
 		F100000630D00000008598A7 /* DownloadsContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadsContent.swift; sourceTree = "<group>"; };
+		E100000230D00000008598A7 /* CatalogStorageSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogStorageSection.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -213,6 +215,7 @@
 				E77035A5108047CEA21D40E7 /* CatalogConnectionRow.swift */,
 				4ABD74F597E34FF88B0DF073 /* CatalogConnectionEditorView.swift */,
 				D100000430D00000008598A7 /* CatalogSettingsContent.swift */,
+				E100000230D00000008598A7 /* CatalogStorageSection.swift */,
 			);
 			path = Settings;
 			sourceTree = "<group>";
@@ -352,6 +355,7 @@
 				06DF9056D926400FA619F4EE /* CatalogConnectionRow.swift in Sources */,
 				98866D6C19454CB992B17519 /* CatalogConnectionEditorView.swift in Sources */,
 				D100000330D00000008598A7 /* CatalogSettingsContent.swift in Sources */,
+				E100000130D00000008598A7 /* CatalogStorageSection.swift in Sources */,
 				9D10000130D00000008598A7 /* DiscoverView.swift in Sources */,
 				9D10000330D00000008598A7 /* DiscoverContent.swift in Sources */,
 				9D10000530D00000008598A7 /* CatalogPublicationCard.swift in Sources */,
@@ -493,6 +497,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_ENTITLEMENTS = iosVariant/Variant.entitlements;
 				DEVELOPMENT_ASSET_PATHS = "\"iosVariant/Preview Content\"";
 				DEVELOPMENT_TEAM = 42U98JGZJ8;
 				ENABLE_PREVIEWS = YES;
@@ -531,6 +536,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
+				CODE_SIGN_ENTITLEMENTS = iosVariant/Variant.entitlements;
 				DEVELOPMENT_ASSET_PATHS = "\"iosVariant/Preview Content\"";
 				DEVELOPMENT_TEAM = 42U98JGZJ8;
 				ENABLE_PREVIEWS = YES;
