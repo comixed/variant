@@ -18,6 +18,7 @@
 
 import shared
 
+@MainActor
 final class Koin {
   private var core: Koin_coreKoin?
 
