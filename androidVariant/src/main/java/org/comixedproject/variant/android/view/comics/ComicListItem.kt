@@ -32,17 +32,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.android.COMIC_BOOK_LIST
 import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.model.library.ComicBook
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.comic_issue_number
 
 @Composable
 fun ComicListItem(comic: ComicBook, onClick: () -> Unit = {}) {
   val title = comic.metadata.series.ifBlank { comic.metadata.title.ifBlank { comic.filename } }
 
+  val issueNumber = comic.metadata.issueNumber
+  val issueLabel =
+    if (issueNumber.isNotBlank()) {
+      stringResource(MR.strings.comic_issue_number, issueNumber)
+    } else {
+      null
+    }
+
   val details =
     listOfNotNull(
-        comic.metadata.issueNumber.takeIf { it.isNotBlank() }?.let { "Issue $it" },
+        issueLabel,
         comic.metadata.publisher.takeIf { it.isNotBlank() },
         comic.metadata.year.takeIf { it > 0 }?.toString(),
       )

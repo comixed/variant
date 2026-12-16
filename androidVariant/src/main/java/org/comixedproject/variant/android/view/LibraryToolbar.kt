@@ -44,8 +44,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.model.library.LibraryGrouping
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.library_group
+import org.comixedproject.variant.resources.library_group_cover_year
+import org.comixedproject.variant.resources.library_group_publisher
+import org.comixedproject.variant.resources.library_group_series
+import org.comixedproject.variant.resources.library_group_ungrouped
+import org.comixedproject.variant.resources.library_search_accessibility
+import org.comixedproject.variant.resources.library_search_placeholder
+import org.comixedproject.variant.resources.library_switch_to_grid
+import org.comixedproject.variant.resources.library_switch_to_list
+import org.comixedproject.variant.resources.library_title
 
 @Composable
 fun LibraryToolbar(
@@ -59,12 +71,18 @@ fun LibraryToolbar(
   var groupingMenuExpanded by remember { mutableStateOf(false) }
 
   Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-    Text(text = "Your Library", style = MaterialTheme.typography.headlineMedium)
+    Text(
+      text = stringResource(MR.strings.library_title),
+      style = MaterialTheme.typography.headlineMedium,
+    )
     Spacer(modifier = Modifier.weight(1f))
     IconButton(onClick = onGridLayoutChange) {
       Icon(
         imageVector = if (gridLayout) Icons.Outlined.ViewList else Icons.Outlined.GridView,
-        contentDescription = if (gridLayout) "Switch to list view" else "Switch to grid view",
+        contentDescription =
+          stringResource(
+            if (gridLayout) MR.strings.library_switch_to_list else MR.strings.library_switch_to_grid
+          ),
       )
     }
   }
@@ -79,13 +97,18 @@ fun LibraryToolbar(
       onValueChange = onSearchQueryChange,
       modifier = Modifier.weight(1f),
       singleLine = true,
-      placeholder = { Text("Search your library") },
-      leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = "Search") },
+      placeholder = { Text(stringResource(MR.strings.library_search_placeholder)) },
+      leadingIcon = {
+        Icon(
+          Icons.Outlined.Search,
+          contentDescription = stringResource(MR.strings.library_search_accessibility),
+        )
+      },
     )
 
     Box {
       IconButton(onClick = { groupingMenuExpanded = true }) {
-        Icon(Icons.Outlined.Sort, contentDescription = "Group library")
+        Icon(Icons.Outlined.Sort, contentDescription = stringResource(MR.strings.library_group))
       }
 
       DropdownMenu(
@@ -94,7 +117,18 @@ fun LibraryToolbar(
       ) {
         LibraryGrouping.entries.forEach { option ->
           DropdownMenuItem(
-            text = { Text(option.label) },
+            text = {
+              Text(
+                stringResource(
+                  when (option) {
+                    LibraryGrouping.PUBLISHER -> MR.strings.library_group_publisher
+                    LibraryGrouping.SERIES -> MR.strings.library_group_series
+                    LibraryGrouping.COVER_YEAR -> MR.strings.library_group_cover_year
+                    LibraryGrouping.UNGROUPED -> MR.strings.library_group_ungrouped
+                  }
+                )
+              )
+            },
             onClick = {
               onGroupingChange(option)
               groupingMenuExpanded = false

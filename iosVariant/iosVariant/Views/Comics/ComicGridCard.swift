@@ -34,6 +34,13 @@ struct ComicGridCard: View {
     return title.isEmpty ? comic.filename : title
   }
 
+  private var localizedIssueNumber: String {
+    AppLocalization.localizedFormat(
+      MR.strings().comic_issue_number,
+      arguments: [comic.metadata.issueNumber]
+    )
+  }
+
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       ComicCoverView(comic: comic)
@@ -47,7 +54,7 @@ struct ComicGridCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
 
       if !comic.metadata.issueNumber.isEmpty {
-        Text("#\(comic.metadata.issueNumber)")
+        Text(localizedIssueNumber)
           .font(.subheadline)
           .foregroundStyle(.secondary)
       }

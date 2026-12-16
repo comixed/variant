@@ -33,12 +33,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
+import dev.icerock.moko.resources.compose.stringResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.comixedproject.variant.adaptor.ArchiveAPI
 import org.comixedproject.variant.android.COMIC_BOOK_LIST
 import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.model.library.ComicBook
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.comic_cover_accessibility
+import org.comixedproject.variant.resources.comic_file_type_cbz
 
 @Composable
 fun ComicCover(comic: ComicBook, modifier: Modifier = Modifier) {
@@ -66,12 +70,15 @@ fun ComicCover(comic: ComicBook, modifier: Modifier = Modifier) {
     if (bitmap != null) {
       Image(
         bitmap = bitmap!!.asImageBitmap(),
-        contentDescription = "Cover of ${comic.filename}",
+        contentDescription = stringResource(MR.strings.comic_cover_accessibility, comic.filename),
         modifier = Modifier.fillMaxSize(),
         contentScale = ContentScale.Fit,
       )
     } else {
-      Text("CBZ", style = MaterialTheme.typography.labelMedium)
+      Text(
+        stringResource(MR.strings.comic_file_type_cbz),
+        style = MaterialTheme.typography.labelMedium,
+      )
     }
   }
 }

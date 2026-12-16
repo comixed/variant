@@ -91,12 +91,20 @@ struct DiscoverContent: View {
           Button(action: onBack) {
             Image(systemName: "arrow.left")
           }
-          .accessibilityLabel("Go back")
+          .accessibilityLabel(
+            Utils.shared.localizedString(
+              stringRes: MR.strings().discover_go_back
+            )
+          )
         }
 
-        Text("Discover")
-          .font(.largeTitle)
-          .fontWeight(.semibold)
+        Text(
+          Utils.shared.localizedString(
+            stringRes: MR.strings().discover_title
+          )
+        )
+        .font(.largeTitle)
+        .fontWeight(.semibold)
 
         Spacer()
 
@@ -105,23 +113,37 @@ struct DiscoverContent: View {
             Image(systemName: "arrow.clockwise")
           }
           .disabled(state.isLoading)
-          .accessibilityLabel("Refresh catalog")
+          .accessibilityLabel(
+            Utils.shared.localizedString(
+              stringRes: MR.strings().discover_refresh_catalog
+            )
+          )
         }
       }
       .padding(.horizontal)
 
       if connections.isEmpty {
         ContentUnavailableView(
-          "No Catalogs Configured",
+          Utils.shared.localizedString(
+            stringRes: MR.strings().discover_no_catalogs
+          ),
           systemImage: "books.vertical",
-          description: Text("Add an OPDS catalog in Settings to browse its publications.")
+          description: Text(
+            Utils.shared.localizedString(
+              stringRes: MR.strings().discover_add_catalog_description
+            )
+          )
         )
         .padding()
       } else {
         VStack(alignment: .leading, spacing: 8) {
-          Text("Catalog")
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
+          Text(
+            Utils.shared.localizedString(
+              stringRes: MR.strings().discover_catalog_label
+            )
+          )
+          .font(.subheadline)
+          .foregroundStyle(.secondary)
 
           Menu {
             ForEach(Array(connections.enumerated()), id: \.offset) { _, connection in
@@ -131,7 +153,12 @@ struct DiscoverContent: View {
             }
           } label: {
             HStack {
-              Text(selectedConnection?.configuration.name ?? "Choose a catalog")
+              Text(
+                selectedConnection?.configuration.name
+                  ?? Utils.shared.localizedString(
+                    stringRes: MR.strings().discover_select_catalog
+                  )
+              )
               Spacer()
               Image(systemName: "chevron.down")
                 .font(.caption)
@@ -150,8 +177,13 @@ struct DiscoverContent: View {
 
             Spacer()
 
-            Button("View Downloads", action: onViewDownloads)
-              .buttonStyle(.bordered)
+            Button(
+              Utils.shared.localizedString(
+                stringRes: MR.strings().discover_view_downloads
+              ),
+              action: onViewDownloads
+            )
+            .buttonStyle(.bordered)
           }
           .padding(.horizontal)
         }
@@ -170,12 +202,22 @@ struct DiscoverContent: View {
           Spacer()
         } else if let error = state.error, state.feed == nil {
           ContentUnavailableView {
-            Label("Unable to Load Catalog", systemImage: "exclamationmark.triangle")
+            Label(
+              Utils.shared.localizedString(
+                stringRes: MR.strings().discover_unable_to_load_catalog
+              ),
+              systemImage: "exclamationmark.triangle"
+            )
           } description: {
             Text(error)
           } actions: {
-            Button("Retry", action: onRefresh)
-              .buttonStyle(.borderedProminent)
+            Button(
+              Utils.shared.localizedString(
+                stringRes: MR.strings().discover_retry
+              ),
+              action: onRefresh
+            )
+            .buttonStyle(.borderedProminent)
           }
           .padding()
         } else if let feed = state.feed {
@@ -205,8 +247,12 @@ struct DiscoverContent: View {
           }
         } else {
           Spacer()
-          Text("Choose a catalog to start browsing.")
-            .foregroundStyle(.secondary)
+          Text(
+            Utils.shared.localizedString(
+              stringRes: MR.strings().discover_choose_catalog
+            )
+          )
+          .foregroundStyle(.secondary)
           Spacer()
         }
       }

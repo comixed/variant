@@ -23,10 +23,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.download.DownloadItem
 import org.comixedproject.variant.model.catalog.CatalogFeed
 import org.comixedproject.variant.model.catalog.CatalogLink
 import org.comixedproject.variant.model.catalog.CatalogPublication
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.catalog_browse
+import org.comixedproject.variant.resources.catalog_no_browseable_entries
+import org.comixedproject.variant.resources.catalog_publications
 
 @Composable
 internal fun CatalogFeedContent(
@@ -40,7 +45,10 @@ internal fun CatalogFeedContent(
 
   if (feed.navigation.isNotEmpty()) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      Text("Browse", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+      Text(
+        stringResource(MR.strings.catalog_browse),
+        style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+      )
       feed.navigation.forEach { link ->
         CatalogNavigationCard(link = link, onClick = { onLinkSelected(link) })
       }
@@ -58,7 +66,10 @@ internal fun CatalogFeedContent(
   }
 
   if (feed.publications.isNotEmpty()) {
-    Text("Publications", style = androidx.compose.material3.MaterialTheme.typography.titleMedium)
+    Text(
+      stringResource(MR.strings.catalog_publications),
+      style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+    )
     feed.publications.forEach { publication ->
       CatalogPublicationCard(
         publication = publication,
@@ -70,6 +81,6 @@ internal fun CatalogFeedContent(
   }
 
   if (feed.navigation.isEmpty() && feed.groups.isEmpty() && feed.publications.isEmpty()) {
-    Text("This catalog contains no browseable entries.")
+    Text(stringResource(MR.strings.catalog_no_browseable_entries))
   }
 }

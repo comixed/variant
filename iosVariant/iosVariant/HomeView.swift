@@ -35,119 +35,119 @@ private final class LibraryStore: ObservableObject {
     self.directory = directory
   }
 
-    private func materializeInLocalCache(_ sourceURL: URL) async throws -> URL {
-      // Local Documents files do not need iCloud materialization.
+  private func materializeInLocalCache(_ sourceURL: URL) async throws -> URL {
+    // Local Documents files do not need iCloud materialization.
+    let values = try sourceURL.resourceValues(
+      forKeys: [.isUbiquitousItemKey]
+    )
+
+    guard values.isUbiquitousItem == true else {
+      return sourceURL
+    }
+
+    return try await Task.detached(priority: .userInitiated) {
+      try Self.copyUbiquitousItemToLocalCache(sourceURL)
+    }.value
+  }
+
+  private nonisolated static func copyUbiquitousItemToLocalCache(
+    _ sourceURL: URL
+  ) throws -> URL {
+    let fileManager = FileManager.default
+
+    guard
+      let cacheDirectory = fileManager.urls(
+        for: .cachesDirectory,
+        in: .userDomainMask
+      ).first
+    else {
+      throw CocoaError(.fileNoSuchFile)
+    }
+
+    let directory = cacheDirectory.appendingPathComponent(
+      "VariantLibraryCache",
+      isDirectory: true
+    )
+
+    try fileManager.createDirectory(
+      at: directory,
+      withIntermediateDirectories: true
+    )
+
+    let cacheKey = SHA256.hash(
+      data: Data(sourceURL.standardizedFileURL.absoluteString.utf8)
+    )
+    .map { String(format: "%02x", $0) }
+    .joined()
+
+    let destinationURL = directory.appendingPathComponent(
+      "\(cacheKey).\(sourceURL.pathExtension)"
+    )
+
+    try fileManager.startDownloadingUbiquitousItem(at: sourceURL)
+
+    let deadline = Date().addingTimeInterval(120)
+    var isAvailable = false
+
+    while Date() < deadline {
       let values = try sourceURL.resourceValues(
-        forKeys: [.isUbiquitousItemKey]
+        forKeys: [.ubiquitousItemDownloadingStatusKey]
       )
 
-      guard values.isUbiquitousItem == true else {
-        return sourceURL
+      if let status = values.ubiquitousItemDownloadingStatus,
+        status == .current || status == .downloaded
+      {
+        isAvailable = true
+        break
       }
 
-      return try await Task.detached(priority: .userInitiated) {
-        try Self.copyUbiquitousItemToLocalCache(sourceURL)
-      }.value
+      Thread.sleep(forTimeInterval: 0.5)
     }
 
-    private nonisolated static func copyUbiquitousItemToLocalCache(
-      _ sourceURL: URL
-    ) throws -> URL {
-      let fileManager = FileManager.default
-
-      guard
-        let cacheDirectory = fileManager.urls(
-          for: .cachesDirectory,
-          in: .userDomainMask
-        ).first
-      else {
-        throw CocoaError(.fileNoSuchFile)
-      }
-
-      let directory = cacheDirectory.appendingPathComponent(
-        "VariantLibraryCache",
-        isDirectory: true
+    guard isAvailable else {
+      throw NSError(
+        domain: NSCocoaErrorDomain,
+        code: NSFileReadUnknownError,
+        userInfo: [
+          NSLocalizedDescriptionKey:
+            "Timed out waiting for iCloud to download \(sourceURL.lastPathComponent)."
+        ]
       )
-
-      try fileManager.createDirectory(
-        at: directory,
-        withIntermediateDirectories: true
-      )
-
-      let cacheKey = SHA256.hash(
-        data: Data(sourceURL.standardizedFileURL.absoluteString.utf8)
-      )
-      .map { String(format: "%02x", $0) }
-      .joined()
-
-      let destinationURL = directory.appendingPathComponent(
-        "\(cacheKey).\(sourceURL.pathExtension)"
-      )
-
-      try fileManager.startDownloadingUbiquitousItem(at: sourceURL)
-
-      let deadline = Date().addingTimeInterval(120)
-      var isAvailable = false
-
-      while Date() < deadline {
-        let values = try sourceURL.resourceValues(
-          forKeys: [.ubiquitousItemDownloadingStatusKey]
-        )
-
-        if let status = values.ubiquitousItemDownloadingStatus,
-          status == .current || status == .downloaded
-        {
-          isAvailable = true
-          break
-        }
-
-        Thread.sleep(forTimeInterval: 0.5)
-      }
-
-      guard isAvailable else {
-        throw NSError(
-          domain: NSCocoaErrorDomain,
-          code: NSFileReadUnknownError,
-          userInfo: [
-            NSLocalizedDescriptionKey:
-              "Timed out waiting for iCloud to download \(sourceURL.lastPathComponent)."
-          ]
-        )
-      }
-
-      let coordinator = NSFileCoordinator(filePresenter: nil)
-      var coordinationError: NSError?
-      var copyError: Error?
-
-      coordinator.coordinate(
-        readingItemAt: sourceURL,
-        options: .withoutChanges,
-        error: &coordinationError
-      ) { coordinatedURL in
-        do {
-          if fileManager.fileExists(atPath: destinationURL.path) {
-            try fileManager.removeItem(at: destinationURL)
-          }
-
-          try fileManager.copyItem(
-            at: coordinatedURL,
-            to: destinationURL
-          )
-        } catch {
-          copyError = error
-        }
-      }
-
-      if let coordinationError {
-        throw coordinationError
-      }
-
-      if let copyError {
-        throw copyError
-      }
-
-      return destinationURL
     }
+
+    let coordinator = NSFileCoordinator(filePresenter: nil)
+    var coordinationError: NSError?
+    var copyError: Error?
+
+    coordinator.coordinate(
+      readingItemAt: sourceURL,
+      options: .withoutChanges,
+      error: &coordinationError
+    ) { coordinatedURL in
+      do {
+        if fileManager.fileExists(atPath: destinationURL.path) {
+          try fileManager.removeItem(at: destinationURL)
+        }
+
+        try fileManager.copyItem(
+          at: coordinatedURL,
+          to: destinationURL
+        )
+      } catch {
+        copyError = error
+      }
+    }
+
+    if let coordinationError {
+      throw coordinationError
+    }
+
+    if let copyError {
+      throw copyError
+    }
+
+    return destinationURL
+  }
 
   func refresh() async {
     guard !isLoading else { return }
@@ -230,6 +230,18 @@ struct HomeView: View {
     )
   }
 
+  private func localizedGroupTitle(_ title: String) -> String {
+    if title == "Other" {
+      return AppLocalization.localized(MR.strings().library_group_other)
+    }
+
+    if grouping == .ungrouped && title == "Ungrouped" {
+      return AppLocalization.localized(MR.strings().library_group_ungrouped)
+    }
+
+    return title
+  }
+
   private var filteredComics: [ComicBook] {
     let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -281,7 +293,7 @@ struct HomeView: View {
             }
           }
         }
-        .navigationTitle("Variant")
+        .navigationTitle(AppLocalization.localized(MR.strings().app_name))
         .listStyle(.sidebar)
       } detail: {
         NavigationStack {
@@ -327,14 +339,14 @@ struct HomeView: View {
   private var libraryView: some View {
     Group {
       if library.isLoading && library.comics.isEmpty {
-        ProgressView("Loading your library…")
+        ProgressView(AppLocalization.localized(MR.strings().library_loading))
           .frame(maxWidth: .infinity, maxHeight: .infinity)
 
       } else if let error = library.errorMessage,
         library.comics.isEmpty
       {
         ContentStateView(
-          title: "Unable to load library",
+          title: AppLocalization.localized(MR.strings().library_unable_to_load),
           message: error,
           image: "exclamationmark.triangle"
         ) {
@@ -343,8 +355,8 @@ struct HomeView: View {
 
       } else if library.comics.isEmpty {
         ContentStateView(
-          title: "Your library is empty",
-          message: "Add CBZ files to get started.",
+          title: AppLocalization.localized(MR.strings().library_empty_title),
+          message: AppLocalization.localized(MR.strings().library_empty_description),
           image: "books.vertical"
         ) {
           Task { await library.refresh() }
@@ -352,8 +364,11 @@ struct HomeView: View {
 
       } else if filteredComics.isEmpty {
         ContentStateView(
-          title: "No matching comics",
-          message: "No comics match ‘\(searchText)’.",
+          title: AppLocalization.localized(MR.strings().library_no_search_results_title),
+          message: AppLocalization.localizedFormat(
+            MR.strings().library_no_search_results,
+            arguments: [searchText]
+          ),
           image: "magnifyingglass"
         ) {
           searchText = ""
@@ -389,7 +404,7 @@ struct HomeView: View {
                         ? "chevron.down"
                         : "chevron.right"
                     )
-                    Text(group.title)
+                    Text(localizedGroupTitle(group.title))
                       .font(.headline)
                     Spacer()
                   }
@@ -426,7 +441,7 @@ struct HomeView: View {
                       ? "chevron.down"
                       : "chevron.right"
                   )
-                  Text(group.title)
+                  Text(localizedGroupTitle(group.title))
                   Spacer()
                 }
                 .contentShape(Rectangle())
@@ -439,8 +454,11 @@ struct HomeView: View {
         .listStyle(.plain)
       }
     }
-    .navigationTitle("Your Library")
-    .searchable(text: $searchText, prompt: "Search comics")
+    .navigationTitle(AppLocalization.localized(MR.strings().library_title))
+    .searchable(
+      text: $searchText,
+      prompt: AppLocalization.localized(MR.strings().library_search_placeholder)
+    )
     .onChange(of: grouping) { _, newGrouping in
       expandedGroups.removeAll()
       groupingRepository.saveGrouping(grouping: newGrouping)
@@ -448,16 +466,23 @@ struct HomeView: View {
     .toolbar {
       ToolbarItemGroup(placement: .navigationBarTrailing) {
         Menu {
-          Picker("Group by", selection: $grouping) {
-            Text("Publisher").tag(LibraryGrouping.publisher)
-            Text("Series").tag(LibraryGrouping.series)
-            Text("Cover Year").tag(LibraryGrouping.coverYear)
-            Text("Ungrouped").tag(LibraryGrouping.ungrouped)
+          Picker(
+            AppLocalization.localized(MR.strings().library_group_by),
+            selection: $grouping
+          ) {
+            Text(AppLocalization.localized(MR.strings().library_group_publisher))
+              .tag(LibraryGrouping.publisher)
+            Text(AppLocalization.localized(MR.strings().library_group_series))
+              .tag(LibraryGrouping.series)
+            Text(AppLocalization.localized(MR.strings().library_group_cover_year))
+              .tag(LibraryGrouping.coverYear)
+            Text(AppLocalization.localized(MR.strings().library_group_ungrouped))
+              .tag(LibraryGrouping.ungrouped)
           }
         } label: {
           Image(systemName: "rectangle.3.group")
         }
-        .accessibilityLabel("Group library")
+        .accessibilityLabel(AppLocalization.localized(MR.strings().library_group))
 
         Button {
           layout =
@@ -473,7 +498,11 @@ struct HomeView: View {
           )
         }
         .accessibilityLabel(
-          layout == .grid ? "Show as list" : "Show as grid"
+          AppLocalization.localized(
+            layout == .grid
+              ? MR.strings().library_switch_to_list
+              : MR.strings().library_switch_to_grid
+          )
         )
 
         Button {
@@ -482,7 +511,7 @@ struct HomeView: View {
           Image(systemName: "arrow.clockwise")
         }
         .disabled(library.isLoading)
-        .accessibilityLabel("Refresh library")
+        .accessibilityLabel(AppLocalization.localized(MR.strings().library_refresh))
       }
     }
   }

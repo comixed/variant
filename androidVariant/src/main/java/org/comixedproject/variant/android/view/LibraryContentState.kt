@@ -30,7 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.android.VariantTheme
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.library_empty
+import org.comixedproject.variant.resources.library_no_search_results
+import org.comixedproject.variant.resources.library_retry
 
 @Composable
 fun LibraryContentState(
@@ -45,7 +50,7 @@ fun LibraryContentState(
   when {
     error != null -> {
       Text(text = error, color = MaterialTheme.colorScheme.error)
-      Button(onClick = onRefresh) { Text("Retry") }
+      Button(onClick = onRefresh) { Text(stringResource(MR.strings.library_retry)) }
     }
 
     loading && libraryEmpty -> {
@@ -57,7 +62,7 @@ fun LibraryContentState(
     libraryEmpty -> {
       Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Text(
-          text = "Your library is empty. Add CBZ files to get started.",
+          text = stringResource(MR.strings.library_empty),
           style = MaterialTheme.typography.bodyLarge,
         )
       }
@@ -65,7 +70,10 @@ fun LibraryContentState(
 
     filteredEmpty -> {
       Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(text = "No comics match \"$searchQuery\".", style = MaterialTheme.typography.bodyLarge)
+        Text(
+          text = stringResource(MR.strings.library_no_search_results, searchQuery),
+          style = MaterialTheme.typography.bodyLarge,
+        )
       }
     }
 

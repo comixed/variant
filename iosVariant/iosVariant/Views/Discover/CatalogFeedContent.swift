@@ -34,8 +34,12 @@ struct CatalogFeedContent: View {
 
       if !feed.navigation.isEmpty {
         LazyVStack(alignment: .leading, spacing: 8) {
-          Text("Browse")
-            .font(.headline)
+          Text(
+            Utils.shared.localizedString(
+              stringRes: MR.strings().catalog_browse
+            )
+          )
+          .font(.headline)
 
           ForEach(Array(feed.navigation.enumerated()), id: \.offset) { _, link in
             CatalogNavigationRow(link: link) {
@@ -69,8 +73,12 @@ struct CatalogFeedContent: View {
 
       if !feed.publications.isEmpty {
         LazyVStack(alignment: .leading, spacing: 8) {
-          Text("Publications")
-            .font(.headline)
+          Text(
+            Utils.shared.localizedString(
+              stringRes: MR.strings().catalog_publications
+            )
+          )
+          .font(.headline)
 
           ForEach(Array(feed.publications.enumerated()), id: \.offset) { _, publication in
             CatalogPublicationCard(
@@ -84,8 +92,12 @@ struct CatalogFeedContent: View {
       }
 
       if feed.navigation.isEmpty && feed.groups.isEmpty && feed.publications.isEmpty {
-        Text("This catalog contains no browseable entries.")
-          .foregroundStyle(.secondary)
+        Text(
+          Utils.shared.localizedString(
+            stringRes: MR.strings().catalog_no_browseable_entries
+          )
+        )
+        .foregroundStyle(.secondary)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

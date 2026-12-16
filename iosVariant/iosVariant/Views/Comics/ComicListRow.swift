@@ -34,10 +34,17 @@ struct ComicListRow: View {
     return title.isEmpty ? comic.filename : title
   }
 
+  private var localizedIssueNumber: String {
+    AppLocalization.localizedFormat(
+      MR.strings().comic_issue_number,
+      arguments: [comic.metadata.issueNumber]
+    )
+  }
+
   private var details: String {
     [
       comic.metadata.issueNumber.isEmpty
-        ? nil : "#\(comic.metadata.issueNumber)",
+        ? nil : localizedIssueNumber,
       comic.metadata.publisher.isEmpty
         ? nil : comic.metadata.publisher,
       comic.metadata.year > 0

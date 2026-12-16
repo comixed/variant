@@ -4,8 +4,8 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, either version 3
+ * of the License, or (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -45,7 +45,7 @@ struct DownloadsContent: View {
   var body: some View {
     VStack(spacing: 16) {
       HStack {
-        Text("Downloads")
+        Text(AppLocalization.localized(MR.strings().downloads_title))
           .font(.largeTitle)
           .fontWeight(.semibold)
 
@@ -54,7 +54,9 @@ struct DownloadsContent: View {
         Button(action: onRefresh) {
           Image(systemName: "arrow.clockwise")
         }
-        .accessibilityLabel("Refresh downloads")
+        .accessibilityLabel(
+          AppLocalization.localized(MR.strings().downloads_refresh)
+        )
       }
       .padding(.horizontal)
 
@@ -68,17 +70,34 @@ struct DownloadsContent: View {
 
       if state.downloads.isEmpty {
         ContentUnavailableView(
-          "No Downloads",
+          AppLocalization.localized(MR.strings().downloads_empty_title),
           systemImage: "arrow.down.circle",
-          description: Text("Comics you download from Discover will appear here.")
+          description: Text(
+            AppLocalization.localized(MR.strings().downloads_empty_description)
+          )
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
         ScrollView {
           LazyVStack(alignment: .leading, spacing: 20) {
-            downloadSection("In Progress", downloads: inProgress)
-            downloadSection("Completed", downloads: completed)
-            downloadSection("Needs Attention", downloads: needsAttention)
+            downloadSection(
+              AppLocalization.localized(
+                MR.strings().downloads_section_in_progress
+              ),
+              downloads: inProgress
+            )
+            downloadSection(
+              AppLocalization.localized(
+                MR.strings().downloads_section_completed
+              ),
+              downloads: completed
+            )
+            downloadSection(
+              AppLocalization.localized(
+                MR.strings().downloads_section_needs_attention
+              ),
+              downloads: needsAttention
+            )
           }
           .padding(.horizontal)
           .padding(.bottom)

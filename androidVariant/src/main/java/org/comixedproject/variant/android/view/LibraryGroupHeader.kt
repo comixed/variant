@@ -33,19 +33,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.android.VariantTheme
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.library_collapse_group
+import org.comixedproject.variant.resources.library_expand_group
+import org.comixedproject.variant.resources.library_group_other
+import org.comixedproject.variant.resources.library_group_ungrouped
 
 @Composable
 fun LibraryGroupHeader(title: String, expanded: Boolean, onToggle: () -> Unit) {
+  val displayTitle =
+    when (title) {
+      "Other" -> stringResource(MR.strings.library_group_other)
+      "Ungrouped" -> stringResource(MR.strings.library_group_ungrouped)
+      else -> title
+    }
+
   Row(
     modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(vertical = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Icon(
       imageVector = if (expanded) Icons.Outlined.ExpandMore else Icons.Outlined.ChevronRight,
-      contentDescription = if (expanded) "Collapse $title" else "Expand $title",
+      contentDescription =
+        stringResource(
+          if (expanded) MR.strings.library_collapse_group else MR.strings.library_expand_group,
+          displayTitle,
+        ),
     )
-    Text(text = title, style = MaterialTheme.typography.titleMedium)
+    Text(text = displayTitle, style = MaterialTheme.typography.titleMedium)
   }
 }
 

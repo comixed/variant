@@ -4,8 +4,8 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3
- * of the License, or (at your option) any later version.
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -52,26 +52,38 @@ struct ComicReaderView: View {
               maxWidth: geometry.size.width,
               maxHeight: geometry.size.height
             )
+            .accessibilityLabel(
+              AppLocalization.localizedFormat(
+                MR.strings().reader_page_accessibility,
+                arguments: [comic.filename, currentPageIndex + 1]
+              )
+            )
         } else if pageCount == 0 {
-          Text("This comic has no readable pages.")
+          Text(AppLocalization.localized(MR.strings().reader_no_readable_pages))
             .foregroundStyle(.white)
         } else {
           ProgressView()
             .tint(.white)
+            .accessibilityLabel(AppLocalization.localized(MR.strings().library_loading))
         }
 
         HStack(spacing: 0) {
           Color.clear
             .contentShape(Rectangle())
             .onTapGesture { showPreviousPage() }
+            .accessibilityLabel(AppLocalization.localized(MR.strings().reader_previous_page))
+            .accessibilityAddTraits(.isButton)
 
           Color.clear
             .contentShape(Rectangle())
             .onTapGesture { controlsVisible.toggle() }
+            .accessibilityHidden(true)
 
           Color.clear
             .contentShape(Rectangle())
             .onTapGesture { showNextPage() }
+            .accessibilityLabel(AppLocalization.localized(MR.strings().reader_next_page))
+            .accessibilityAddTraits(.isButton)
         }
 
         if controlsVisible {
@@ -83,15 +95,21 @@ struct ComicReaderView: View {
                   .padding(12)
                   .background(.ultraThinMaterial, in: Circle())
               }
-              .accessibilityLabel("Close reader")
+              .accessibilityLabel(AppLocalization.localized(MR.strings().reader_close))
+              .accessibilityHint(AppLocalization.localized(MR.strings().reader_stop_reading))
 
               Spacer()
 
-              Text("\(currentPageIndex + 1) / \(pageCount)")
-                .font(.headline)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
-                .background(.ultraThinMaterial, in: Capsule())
+              Text(
+                AppLocalization.localizedFormat(
+                  MR.strings().reader_page_indicator,
+                  arguments: [currentPageIndex + 1, pageCount]
+                )
+              )
+              .font(.headline)
+              .padding(.horizontal, 14)
+              .padding(.vertical, 10)
+              .background(.ultraThinMaterial, in: Capsule())
             }
             .padding()
 

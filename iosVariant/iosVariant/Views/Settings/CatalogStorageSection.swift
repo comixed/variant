@@ -17,22 +17,28 @@
  */
 
 import SwiftUI
+import shared
 
 struct CatalogStorageSection: View {
   var body: some View {
     Section {
       LabeledContent {
-        Text("iCloud Drive / Variant")
-          .foregroundStyle(.secondary)
+        Text(
+          AppLocalization.localized(MR.strings().storage_icloud_location)
+        )
+        .foregroundStyle(.secondary)
       } label: {
-        Label("Library Location", systemImage: "icloud")
+        Label(
+          AppLocalization.localized(MR.strings().storage_library_location),
+          systemImage: "icloud"
+        )
       }
 
-      Text("Downloaded comics are stored in this folder and appear in your library.")
+      Text(AppLocalization.localized(MR.strings().storage_description))
         .font(.footnote)
         .foregroundStyle(.secondary)
     } header: {
-      Text("Storage")
+      Text(AppLocalization.localized(MR.strings().storage_title))
     }
   }
 }

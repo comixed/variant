@@ -27,7 +27,7 @@ plugins {
   alias(libs.plugins.ksp).apply(false)
   alias(libs.plugins.native.coroutines).apply(false)
   alias(libs.plugins.plugin.serialization).apply(false)
-
+  alias(libs.plugins.moko.resources).apply(false)
   alias(libs.plugins.sonarqube)
   alias(libs.plugins.spotless).apply(false)
 }

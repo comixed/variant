@@ -26,14 +26,18 @@ struct DownloadRow: View {
   let onRemove: () -> Void
 
   private var statusTitle: String {
+    let resource: StringResource
+
     switch download.status {
-    case .queued: "Queued"
-    case .downloading: "Downloading"
-    case .completed: "Completed"
-    case .failed: "Failed"
-    case .cancelled: "Cancelled"
-    default: "Unknown"
+    case .queued: resource = MR.strings().download_status_queued
+    case .downloading: resource = MR.strings().download_status_downloading
+    case .completed: resource = MR.strings().download_status_completed
+    case .failed: resource = MR.strings().download_status_failed
+    case .cancelled: resource = MR.strings().download_status_cancelled
+    default: resource = MR.strings().download_status_unknown
     }
+
+    return AppLocalization.localized(resource)
   }
 
   private var downloadedSize: String {
@@ -45,7 +49,7 @@ struct DownloadRow: View {
 
   private var totalSize: String {
     guard let totalBytes = download.totalBytes?.int64Value else {
-      return "unknown size"
+      return AppLocalization.localized(MR.strings().download_unknown_size)
     }
     return ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file)
   }
@@ -72,9 +76,14 @@ struct DownloadRow: View {
           ProgressView()
         }
 
-        Text("\(downloadedSize) of \(totalSize)")
-          .font(.caption)
-          .foregroundStyle(.secondary)
+        Text(
+          AppLocalization.localizedFormat(
+            MR.strings().download_progress,
+            arguments: [downloadedSize, totalSize]
+          )
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
       }
 
       if let errorMessage = download.errorMessage {
@@ -85,11 +94,14 @@ struct DownloadRow: View {
 
       HStack {
         switch download.status {
-        case .queued, .failed, .cancelled:
-          Button(download.status == .queued ? "Start" : "Retry", action: onStart)
+        case .queued:
+          Button(AppLocalization.localized(MR.strings().download_start), action: onStart)
+            .buttonStyle(.borderedProminent)
+        case .failed, .cancelled:
+          Button(AppLocalization.localized(MR.strings().download_retry), action: onStart)
             .buttonStyle(.borderedProminent)
         case .downloading:
-          Button("Cancel", action: onCancel)
+          Button(AppLocalization.localized(MR.strings().download_cancel), action: onCancel)
             .buttonStyle(.bordered)
         case .completed:
           EmptyView()
@@ -97,7 +109,7 @@ struct DownloadRow: View {
           EmptyView()
         }
 
-        Button("Remove", action: onRemove)
+        Button(AppLocalization.localized(MR.strings().download_remove), action: onRemove)
           .buttonStyle(.bordered)
       }
     }

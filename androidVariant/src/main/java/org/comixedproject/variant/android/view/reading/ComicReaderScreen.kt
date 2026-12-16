@@ -50,6 +50,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.comixedproject.variant.adaptor.ArchiveAPI
@@ -57,6 +58,11 @@ import org.comixedproject.variant.android.COMIC_BOOK_LIST
 import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.model.library.ComicBook
 import org.comixedproject.variant.reading.ComicPageNavigation
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.reader_close
+import org.comixedproject.variant.resources.reader_no_readable_pages
+import org.comixedproject.variant.resources.reader_page_accessibility
+import org.comixedproject.variant.resources.reader_page_indicator
 
 @Composable
 fun ComicReaderScreen(comic: ComicBook, onClose: () -> Unit, modifier: Modifier = Modifier) {
@@ -111,7 +117,7 @@ fun ComicReaderScreen(comic: ComicBook, onClose: () -> Unit, modifier: Modifier 
     when {
       page == null -> {
         Text(
-          text = "This comic has no readable pages.",
+          text = stringResource(MR.strings.reader_no_readable_pages),
           color = androidx.compose.ui.graphics.Color.White,
         )
       }
@@ -119,7 +125,12 @@ fun ComicReaderScreen(comic: ComicBook, onClose: () -> Unit, modifier: Modifier 
       bitmap != null -> {
         Image(
           bitmap = bitmap!!.asImageBitmap(),
-          contentDescription = "${comic.filename}, page ${currentPageIndex + 1}",
+          contentDescription =
+            stringResource(
+              MR.strings.reader_page_accessibility,
+              comic.filename,
+              currentPageIndex + 1,
+            ),
           modifier = Modifier.fillMaxSize(),
           contentScale = ContentScale.Fit,
         )
@@ -143,12 +154,17 @@ fun ComicReaderScreen(comic: ComicBook, onClose: () -> Unit, modifier: Modifier 
         IconButton(onClick = onClose) {
           Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = "Close reader",
+            contentDescription = stringResource(MR.strings.reader_close),
           )
         }
 
         Text(
-          text = "${currentPageIndex + 1} / ${comic.pages.size}",
+          text =
+            stringResource(
+              MR.strings.reader_page_indicator,
+              currentPageIndex + 1,
+              comic.pages.size,
+            ),
           style = MaterialTheme.typography.titleMedium,
         )
 

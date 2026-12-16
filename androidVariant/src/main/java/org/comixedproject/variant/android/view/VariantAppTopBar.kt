@@ -24,12 +24,15 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.android.VariantTheme
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.app_name
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VariantTopAppBar(modifier: Modifier = Modifier) {
-  TopAppBar(title = { Text("Variant") }, modifier = modifier)
+  TopAppBar(title = { Text(stringResource(MR.strings.app_name)) }, modifier = modifier)
 }
 
 @Composable

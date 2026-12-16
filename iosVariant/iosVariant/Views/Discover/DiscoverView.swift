@@ -4,8 +4,8 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3
- * of the License, or (at your option) any later version.
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -90,7 +90,12 @@ struct DiscoverView: View {
     )
 
     if queued != nil {
-      downloadConfirmation = "\(publication.title ?? "Publication") queued"
+      downloadConfirmation = AppLocalization.localizedFormat(
+        MR.strings().publication_queued_confirmation,
+        arguments: [
+          publication.title ?? AppLocalization.localized(MR.strings().publication_untitled)
+        ]
+      )
     }
   }
 

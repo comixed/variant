@@ -42,11 +42,26 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.download.DownloadItem
 import org.comixedproject.variant.download.DownloadStatus
 import org.comixedproject.variant.model.catalog.CatalogContributor
 import org.comixedproject.variant.model.catalog.CatalogPublication
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.download_progress
+import org.comixedproject.variant.resources.publication_cover_accessibility
+import org.comixedproject.variant.resources.publication_cover_generic_accessibility
+import org.comixedproject.variant.resources.publication_cover_unavailable
+import org.comixedproject.variant.resources.publication_download
+import org.comixedproject.variant.resources.publication_download_again
+import org.comixedproject.variant.resources.publication_download_cancelled
+import org.comixedproject.variant.resources.publication_download_downloaded
+import org.comixedproject.variant.resources.publication_download_downloading
+import org.comixedproject.variant.resources.publication_download_failed
+import org.comixedproject.variant.resources.publication_download_queued
+import org.comixedproject.variant.resources.publication_retry_download
+import org.comixedproject.variant.resources.publication_untitled
 
 @Composable
 fun CatalogPublicationCard(
@@ -76,14 +91,17 @@ fun CatalogPublicationCard(
       if (coverImage != null) {
         Image(
           bitmap = coverImage,
-          contentDescription = publication.title?.let { "Cover of $it" } ?: "Publication cover",
+          contentDescription =
+            publication.title?.let {
+              stringResource(MR.strings.publication_cover_accessibility, it)
+            } ?: stringResource(MR.strings.publication_cover_generic_accessibility),
           modifier = Modifier.width(88.dp).height(132.dp),
           contentScale = ContentScale.Fit,
         )
       } else {
         Icon(
           imageVector = Icons.Outlined.BrokenImage,
-          contentDescription = "Cover unavailable",
+          contentDescription = stringResource(MR.strings.publication_cover_unavailable),
           modifier = Modifier.width(88.dp).height(132.dp).padding(24.dp),
           tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -91,7 +109,7 @@ fun CatalogPublicationCard(
 
       Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-          text = publication.title ?: "Untitled publication",
+          text = publication.title ?: stringResource(MR.strings.publication_untitled),
           style = MaterialTheme.typography.titleMedium,
         )
 
@@ -115,10 +133,17 @@ fun CatalogPublicationCard(
 
         when (download?.status) {
           DownloadStatus.QUEUED -> {
-            Text("Queued", style = MaterialTheme.typography.labelLarge)
+            Text(
+              stringResource(MR.strings.publication_download_queued),
+              style = MaterialTheme.typography.labelLarge,
+            )
           }
+
           DownloadStatus.DOWNLOADING -> {
-            Text("Downloading", style = MaterialTheme.typography.labelLarge)
+            Text(
+              stringResource(MR.strings.publication_download_downloading),
+              style = MaterialTheme.typography.labelLarge,
+            )
             val totalBytes = download.totalBytes
             if (totalBytes != null && totalBytes > 0) {
               LinearProgressIndicator(
@@ -126,29 +151,49 @@ fun CatalogPublicationCard(
                 modifier = Modifier.fillMaxWidth(),
               )
               Text(
-                "${download.downloadedBytes / 1024} KB of ${totalBytes / 1024} KB",
+                stringResource(
+                  MR.strings.download_progress,
+                  "${download.downloadedBytes / 1024} KB",
+                  "${totalBytes / 1024} KB",
+                ),
                 style = MaterialTheme.typography.bodySmall,
               )
             } else {
               LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
           }
+
           DownloadStatus.COMPLETED -> {
-            Text("Downloaded", style = MaterialTheme.typography.labelLarge)
+            Text(
+              stringResource(MR.strings.publication_download_downloaded),
+              style = MaterialTheme.typography.labelLarge,
+            )
           }
+
           DownloadStatus.FAILED -> {
             Text(
-              download.errorMessage ?: "Download failed",
+              download.errorMessage ?: stringResource(MR.strings.publication_download_failed),
               color = MaterialTheme.colorScheme.error,
               style = MaterialTheme.typography.bodySmall,
             )
-            Button(onClick = onDownload) { Text("Retry download") }
+            Button(onClick = onDownload) {
+              Text(stringResource(MR.strings.publication_retry_download))
+            }
           }
+
           DownloadStatus.CANCELLED -> {
-            Text("Cancelled", style = MaterialTheme.typography.labelLarge)
-            Button(onClick = onDownload) { Text("Download again") }
+            Text(
+              stringResource(MR.strings.publication_download_cancelled),
+              style = MaterialTheme.typography.labelLarge,
+            )
+            Button(onClick = onDownload) {
+              Text(stringResource(MR.strings.publication_download_again))
+            }
           }
-          null -> Button(onClick = onDownload) { Text("Download") }
+
+          null -> {
+            Button(onClick = onDownload) { Text(stringResource(MR.strings.publication_download)) }
+          }
         }
       }
     }

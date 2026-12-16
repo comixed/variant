@@ -4,8 +4,8 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, either version 3
+ * of the License, or (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -40,9 +40,14 @@ struct ContentStateView: View {
         .multilineTextAlignment(.center)
 
       if let action {
-        Button("Try again", action: action)
-          .buttonStyle(.borderedProminent)
-          .padding(.top, 4)
+        Button(
+          Utils.shared.localizedString(
+            stringRes: MR.strings().action_retry
+          ),
+          action: action
+        )
+        .buttonStyle(.borderedProminent)
+        .padding(.top, 4)
       }
     }
     .padding(32)
