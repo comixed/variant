@@ -16,6 +16,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses>
  */
 
+import CryptoKit
 import KMPObservableViewModelSwiftUI
 import SwiftUI
 import shared
@@ -32,6 +33,120 @@ private final class LibraryStore: ObservableObject {
 
   init(directory: URL) {
     self.directory = directory
+  }
+
+  private func materializeInLocalCache(_ sourceURL: URL) async throws -> URL {
+    let fileManager = FileManager.default
+
+    // Local Documents files do not need iCloud materialization.
+    let values = try sourceURL.resourceValues(
+      forKeys: [.isUbiquitousItemKey]
+    )
+
+    guard values.isUbiquitousItem == true else {
+      return sourceURL
+    }
+
+    return try await withCheckedThrowingContinuation {
+      (continuation: CheckedContinuation<URL, Error>) in
+      DispatchQueue.global(qos: .userInitiated).async {
+        do {
+          guard
+            let cacheDirectory = fileManager.urls(
+              for: .cachesDirectory,
+              in: .userDomainMask
+            ).first
+          else {
+            throw CocoaError(.fileNoSuchFile)
+          }
+
+          let directory = cacheDirectory.appendingPathComponent(
+            "VariantLibraryCache",
+            isDirectory: true
+          )
+          try fileManager.createDirectory(
+            at: directory,
+            withIntermediateDirectories: true
+          )
+
+          let cacheKey = SHA256.hash(
+            data: Data(sourceURL.standardizedFileURL.absoluteString.utf8)
+          )
+          .map { String(format: "%02x", $0) }
+          .joined()
+
+          let destinationURL = directory.appendingPathComponent(
+            "\(cacheKey).\(sourceURL.pathExtension)"
+          )
+
+          try fileManager.startDownloadingUbiquitousItem(at: sourceURL)
+
+          let deadline = Date().addingTimeInterval(120)
+          var isAvailable = false
+
+          while Date() < deadline {
+            let values = try sourceURL.resourceValues(
+              forKeys: [.ubiquitousItemDownloadingStatusKey]
+            )
+
+            if let status = values.ubiquitousItemDownloadingStatus,
+              status == .current || status == .downloaded
+            {
+              isAvailable = true
+              break
+            }
+
+            Thread.sleep(forTimeInterval: 0.5)
+          }
+
+          guard isAvailable else {
+            throw NSError(
+              domain: NSCocoaErrorDomain,
+              code: NSFileReadUnknownError,
+              userInfo: [
+                NSLocalizedDescriptionKey:
+                  "Timed out waiting for iCloud to download \(sourceURL.lastPathComponent)."
+              ]
+            )
+          }
+
+          let coordinator = NSFileCoordinator(filePresenter: nil)
+          var coordinationError: NSError?
+          var copyError: Error?
+
+          coordinator.coordinate(
+            readingItemAt: sourceURL,
+            options: .withoutChanges,
+            error: &coordinationError
+          ) { coordinatedURL in
+            do {
+              if fileManager.fileExists(atPath: destinationURL.path) {
+                try fileManager.removeItem(at: destinationURL)
+              }
+
+              try fileManager.copyItem(
+                at: coordinatedURL,
+                to: destinationURL
+              )
+            } catch {
+              copyError = error
+            }
+          }
+
+          if let coordinationError {
+            throw coordinationError
+          }
+
+          if let copyError {
+            throw copyError
+          }
+
+          continuation.resume(returning: destinationURL)
+        } catch {
+          continuation.resume(throwing: error)
+        }
+      }
+    }
   }
 
   func refresh() async {
@@ -68,8 +183,9 @@ private final class LibraryStore: ObservableObject {
 
       for url in archives {
         do {
+          let localURL = try await materializeInLocalCache(url)
           let archive = Kmp_ioFile(
-            filePath: url.path,
+            filePath: localURL.path,
             platformFd: nil
           )
           let comic = try await ArchiveAPI().loadComicBook(

@@ -47,7 +47,7 @@ class VariantApp : Application() {
                 get<Context>().getSharedPreferences("VariantApp", Context.MODE_PRIVATE)
               }
 
-              viewModel { LibraryViewModel() }
+              viewModel { LibraryViewModel(get()) }
               viewModel { CatalogBrowsingViewModel(get()) }
             }
         )

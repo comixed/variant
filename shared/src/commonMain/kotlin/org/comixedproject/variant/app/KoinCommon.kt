@@ -30,7 +30,6 @@ import org.comixedproject.variant.model.library.LibraryGroupingRepository
 import org.comixedproject.variant.viewmodel.CatalogBrowsingViewModel
 import org.comixedproject.variant.viewmodel.CatalogSettingsViewModel
 import org.comixedproject.variant.viewmodel.DownloadsViewModel
-import org.comixedproject.variant.viewmodel.LibraryViewModel
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
@@ -54,7 +53,6 @@ object Modules {
     single { DownloadsViewModel(get()) }
     factory { CatalogBrowsingViewModel(get()) }
     factory { CatalogSettingsViewModel(get()) }
-    factory { LibraryViewModel() }
   }
 }
 

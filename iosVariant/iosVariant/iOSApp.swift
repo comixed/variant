@@ -1,6 +1,6 @@
 /*
  * Variant - A digital comic book reading application for the iPad and Android tablets.
- * Copyright (C) 2025, The ComiXed Project
+ * Copyright (C) 2026, The ComiXed Project
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -34,21 +34,33 @@ struct iOSApp: App {
 
   init() {
     Log().info(tag: TAG, message: "Starting Variant")
+
     Koin.start()
+
     let downloadService: DownloadService = Koin.instance.get()
     _ = downloadService.recoverInterruptedDownloads()
 
-    guard
-      let documentsDirectory = FileManager.default.urls(
+    let directory: URL
+
+    if let containerURL = FileManager.default.url(
+      forUbiquityContainerIdentifier: "iCloud.org.comixedproject.variant"
+    ) {
+      directory =
+        containerURL
+        .appendingPathComponent("Documents")
+        .appendingPathComponent("Variant")
+    } else {
+      directory = FileManager.default.urls(
         for: .documentDirectory,
         in: .userDomainMask
-      ).first
-    else {
-      fatalError("Unable to locate the Documents directory.")
+      )[0]
+      .appendingPathComponent("Variant")
     }
 
-    let directory = documentsDirectory.appendingPathComponent("Variant")
-    Log().debug(tag: TAG, message: "Directory: \(directory)")
+    Log().debug(
+      tag: TAG,
+      message: "Library directory: \(directory)"
+    )
 
     do {
       try FileManager.default.createDirectory(

@@ -2,10 +2,10 @@
  * Variant - A digital comic book reading application for the iPad and Android tablets.
  * Copyright (C) 2026, The ComiXed Project
  *
- * This program is free software; you can redistribute it and/or modify
- * it under the terms of the GNU General Public License
- * as published by the Free Software Foundation, either version 3 of the License,
- * or (at your option) any later version.
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -42,10 +42,23 @@ import platform.posix.strerror
 
 class IOSDownloadFileStore : DownloadFileStore {
   private val fileManager = NSFileManager.defaultManager
-  private val directory: String =
-    (fileManager.URLsForDirectory(NSDocumentDirectory, NSUserDomainMask).firstOrNull() as? NSURL)
-      ?.URLByAppendingPathComponent(LIBRARY_DIRECTORY)
-      ?.path ?: error("Unable to locate the library directory")
+
+  private val directory: String
+    get() {
+      val iCloudDirectory =
+        fileManager
+          .URLForUbiquityContainerIdentifier(ICLOUD_CONTAINER_ID)
+          ?.URLByAppendingPathComponent("Documents")
+          ?.URLByAppendingPathComponent(LIBRARY_DIRECTORY)
+
+      val documentsURL =
+        fileManager.URLsForDirectory(NSDocumentDirectory, NSUserDomainMask).firstOrNull() as? NSURL
+
+      val localDirectory = documentsURL?.URLByAppendingPathComponent(LIBRARY_DIRECTORY)
+
+      return (iCloudDirectory ?: localDirectory)?.path
+        ?: error("Unable to locate the library directory")
+    }
 
   override fun createWriter(downloadId: String): DownloadFileWriter {
     validateDownloadId(downloadId)
@@ -112,6 +125,7 @@ class IOSDownloadFileStore : DownloadFileStore {
   }
 
   private companion object {
+    const val ICLOUD_CONTAINER_ID = "iCloud.org.comixedproject.variant"
     const val LIBRARY_DIRECTORY = "Variant"
   }
 }

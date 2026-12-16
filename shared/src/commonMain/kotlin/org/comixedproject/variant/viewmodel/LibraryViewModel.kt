@@ -18,22 +18,13 @@
 
 package org.comixedproject.variant.viewmodel
 
-import com.oldguy.common.io.File
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutinesState
 import com.rickclephas.kmp.observableviewmodel.MutableStateFlow
 import com.rickclephas.kmp.observableviewmodel.ViewModel
 import com.rickclephas.kmp.observableviewmodel.coroutineScope
-import io.github.irgaly.kfswatch.KfsDirectoryWatcher
-import io.github.irgaly.kfswatch.KfsDirectoryWatcherEvent
-import io.github.irgaly.kfswatch.KfsEvent
-import io.github.irgaly.kfswatch.KfsLogger
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -43,12 +34,11 @@ import kotlinx.coroutines.withContext
 import org.comixedproject.variant.adaptor.ArchiveAPI
 import org.comixedproject.variant.model.library.ComicBook
 import org.comixedproject.variant.platform.Log
+import org.comixedproject.variant.storage.LibraryStorage
 
 private const val TAG = "LibraryViewModel"
 
-class LibraryViewModel : ViewModel() {
-  private var libraryDirectory = ""
-  private var libraryJob: Job? = null
+class LibraryViewModel(private val libraryStorage: LibraryStorage) : ViewModel() {
   private val libraryScanMutex = Mutex()
 
   private val _comicBookList = MutableStateFlow<List<ComicBook>>(viewModelScope, emptyList())
@@ -64,91 +54,12 @@ class LibraryViewModel : ViewModel() {
 
   @NativeCoroutinesState val error: StateFlow<String?> = _error.asStateFlow()
 
-  fun setLibraryDirectory(directory: String) {
-    if (directory == libraryDirectory && libraryJob?.isActive == true) return
-
-    libraryDirectory = directory
-    libraryJob?.cancel()
-
-    libraryJob =
-      viewModelScope.coroutineScope.launch(Dispatchers.Main) {
-        var watcher: KfsDirectoryWatcher? = null
-
-        try {
-          withContext(Dispatchers.IO) {
-            val path = File(directory)
-            if (!path.exists) {
-              Log.info(TAG, "Creating library directory: $directory")
-              path.makeDirectory()
-            }
-          }
-
-          loadLibraryContents(directory)
-
-          val directoryWatcher =
-            KfsDirectoryWatcher(
-              scope = CoroutineScope(currentCoroutineContext()),
-              logger =
-                object : KfsLogger {
-                  override fun debug(message: String) {
-                    Log.debug(TAG, message)
-                  }
-
-                  override fun error(message: String) {
-                    Log.error(TAG, message)
-                  }
-                },
-            )
-
-          watcher = directoryWatcher
-          directoryWatcher.add(directory)
-
-          directoryWatcher.onEventFlow.collect { event: KfsDirectoryWatcherEvent ->
-            val file = File("${event.targetDirectory}/${event.path}")
-            Log.debug(TAG, "Library event ${event.event}: ${file.fullPath}")
-
-            when (event.event) {
-              KfsEvent.Create,
-              KfsEvent.Modify -> loadLibraryContents(directory)
-
-              KfsEvent.Delete -> {
-                libraryScanMutex.withLock {
-                  ArchiveAPI.invalidateComic(file.fullPath)
-                  _comicBookList.value = _comicBookList.value.filterNot { it.path == file.fullPath }
-                }
-              }
-            }
-          }
-        } catch (exception: CancellationException) {
-          throw exception
-        } catch (exception: Exception) {
-          Log.error(TAG, "Failed to monitor library directory: ${exception.message}")
-          _error.value = exception.message ?: "Unable to open the library directory."
-        } finally {
-          withContext(NonCancellable) {
-            watcher?.let {
-              try {
-                it.close()
-              } catch (exception: Exception) {
-                Log.error(TAG, "Failed to close library watcher: ${exception.message}")
-              }
-            }
-          }
-        }
-      }
-  }
-
   fun refresh() {
-    val directory = libraryDirectory
-    if (directory.isBlank()) return
-
-    viewModelScope.coroutineScope.launch(Dispatchers.Main) { loadLibraryContents(directory) }
+    viewModelScope.coroutineScope.launch(Dispatchers.Main) { loadLibraryContents() }
   }
 
-  private suspend fun loadLibraryContents(directory: String) {
+  private suspend fun loadLibraryContents() {
     libraryScanMutex.withLock {
-      if (directory != libraryDirectory) return@withLock
-
       _loading.value = true
       _error.value = null
 
@@ -157,8 +68,14 @@ class LibraryViewModel : ViewModel() {
 
         val contents =
           withContext(Dispatchers.IO) {
-            File(directory)
-              .directoryFiles()
+            val files = libraryStorage.listComicArchives()
+            val currentPaths = files.mapTo(mutableSetOf()) { it.fullPath }
+
+            existingComics.keys
+              .filterNot { it in currentPaths }
+              .forEach { ArchiveAPI.invalidateComic(it) }
+
+            files
               .filter { !it.isDirectory }
               .filter { it.extension.equals("cbz", ignoreCase = true) }
               .filter { it.size.toLong() > 0L }
@@ -183,17 +100,13 @@ class LibraryViewModel : ViewModel() {
               .toList()
           }
 
-        if (directory != libraryDirectory) return@withLock
-
         _comicBookList.value = contents
-        Log.info(TAG, "Loaded ${contents.size} comics from $directory")
+        Log.info(TAG, "Loaded ${contents.size} comics from configured storage")
       } catch (exception: CancellationException) {
         throw exception
       } catch (exception: Exception) {
         Log.error(TAG, "Failed to load library: ${exception.message}")
-        if (directory == libraryDirectory) {
-          _error.value = exception.message ?: "Unable to load the library."
-        }
+        _error.value = exception.message ?: "Unable to load the library."
       } finally {
         _loading.value = false
       }

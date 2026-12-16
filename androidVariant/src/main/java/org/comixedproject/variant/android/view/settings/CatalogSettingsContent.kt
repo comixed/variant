@@ -4,8 +4,8 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, either version 3
+ * of the License, or (at your option) any later version.
  */
 
 package org.comixedproject.variant.android.view.settings
@@ -43,40 +43,44 @@ fun CatalogSettingsContent(
   onSaveConfiguration: (CatalogConfiguration) -> Unit,
   onSaveCredentials: (String, CatalogCredentials?) -> Unit,
   onRemoveConnection: (String) -> Unit,
+  storageLocation: String?,
+  onChooseStorage: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   var editingConnection by remember { mutableStateOf<CatalogConnection?>(null) }
   var addingConnection by rememberSaveable { mutableStateOf(false) }
   var removingConnection by remember { mutableStateOf<CatalogConnection?>(null) }
 
-  Column(
+  LazyColumn(
     modifier = modifier.fillMaxSize().padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
   ) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-      Column {
-        Text("Catalog connections", style = MaterialTheme.typography.headlineSmall)
-        Text(
-          "Manage the OPDS catalogs available to Variant.",
-          style = MaterialTheme.typography.bodyMedium,
-        )
+    item {
+      Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Column {
+          Text("Catalog connections", style = MaterialTheme.typography.headlineSmall)
+          Text(
+            "Manage the OPDS catalogs available to Variant.",
+            style = MaterialTheme.typography.bodyMedium,
+          )
+        }
+        Button(onClick = { addingConnection = true }) { Text("Add") }
       }
-      Button(onClick = { addingConnection = true }) { Text("Add") }
     }
 
     if (connections.isEmpty()) {
-      Text("No catalogs have been configured.", style = MaterialTheme.typography.bodyLarge)
+      item { Text("No catalogs have been configured.", style = MaterialTheme.typography.bodyLarge) }
     } else {
-      LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        items(connections, key = { it.configuration.id }) { connection ->
-          CatalogConnectionCard(
-            connection = connection,
-            onEdit = { editingConnection = connection },
-            onRemove = { removingConnection = connection },
-          )
-        }
+      items(connections, key = { it.configuration.id }) { connection ->
+        CatalogConnectionCard(
+          connection = connection,
+          onEdit = { editingConnection = connection },
+          onRemove = { removingConnection = connection },
+        )
       }
     }
+
+    item { CatalogStorageSection(location = storageLocation, onChooseStorage = onChooseStorage) }
   }
 
   if (addingConnection) {
@@ -150,6 +154,8 @@ fun CatalogSettingsContentPreview() {
       onSaveConfiguration = {},
       onSaveCredentials = { _, _ -> },
       onRemoveConnection = {},
+      storageLocation = "Variant",
+      onChooseStorage = {},
     )
   }
 }

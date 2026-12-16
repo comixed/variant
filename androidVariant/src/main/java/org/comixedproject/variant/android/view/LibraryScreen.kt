@@ -22,7 +22,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.comixedproject.variant.android.VariantTheme
@@ -32,17 +31,13 @@ import org.koin.androidx.compose.koinViewModel
 
 @Composable
 fun LibraryScreen(onComicSelected: (ComicBook) -> Unit = {}, modifier: Modifier = Modifier) {
-  val context = LocalContext.current
   val viewModel: LibraryViewModel = koinViewModel()
 
   val comics by viewModel.comicBookList.collectAsStateWithLifecycle()
   val loading by viewModel.loading.collectAsStateWithLifecycle()
   val error by viewModel.error.collectAsStateWithLifecycle()
 
-  LaunchedEffect(viewModel) {
-    val directory = context.filesDir.resolve("Variant")
-    viewModel.setLibraryDirectory(directory.absolutePath)
-  }
+  LaunchedEffect(viewModel) { viewModel.refresh() }
 
   LibraryContent(
     comics = comics,
