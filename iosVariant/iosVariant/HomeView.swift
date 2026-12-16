@@ -35,119 +35,119 @@ private final class LibraryStore: ObservableObject {
     self.directory = directory
   }
 
-  private func materializeInLocalCache(_ sourceURL: URL) async throws -> URL {
-    let fileManager = FileManager.default
+    private func materializeInLocalCache(_ sourceURL: URL) async throws -> URL {
+      // Local Documents files do not need iCloud materialization.
+      let values = try sourceURL.resourceValues(
+        forKeys: [.isUbiquitousItemKey]
+      )
 
-    // Local Documents files do not need iCloud materialization.
-    let values = try sourceURL.resourceValues(
-      forKeys: [.isUbiquitousItemKey]
-    )
+      guard values.isUbiquitousItem == true else {
+        return sourceURL
+      }
 
-    guard values.isUbiquitousItem == true else {
-      return sourceURL
+      return try await Task.detached(priority: .userInitiated) {
+        try Self.copyUbiquitousItemToLocalCache(sourceURL)
+      }.value
     }
 
-    return try await withCheckedThrowingContinuation {
-      (continuation: CheckedContinuation<URL, Error>) in
-      DispatchQueue.global(qos: .userInitiated).async {
+    private nonisolated static func copyUbiquitousItemToLocalCache(
+      _ sourceURL: URL
+    ) throws -> URL {
+      let fileManager = FileManager.default
+
+      guard
+        let cacheDirectory = fileManager.urls(
+          for: .cachesDirectory,
+          in: .userDomainMask
+        ).first
+      else {
+        throw CocoaError(.fileNoSuchFile)
+      }
+
+      let directory = cacheDirectory.appendingPathComponent(
+        "VariantLibraryCache",
+        isDirectory: true
+      )
+
+      try fileManager.createDirectory(
+        at: directory,
+        withIntermediateDirectories: true
+      )
+
+      let cacheKey = SHA256.hash(
+        data: Data(sourceURL.standardizedFileURL.absoluteString.utf8)
+      )
+      .map { String(format: "%02x", $0) }
+      .joined()
+
+      let destinationURL = directory.appendingPathComponent(
+        "\(cacheKey).\(sourceURL.pathExtension)"
+      )
+
+      try fileManager.startDownloadingUbiquitousItem(at: sourceURL)
+
+      let deadline = Date().addingTimeInterval(120)
+      var isAvailable = false
+
+      while Date() < deadline {
+        let values = try sourceURL.resourceValues(
+          forKeys: [.ubiquitousItemDownloadingStatusKey]
+        )
+
+        if let status = values.ubiquitousItemDownloadingStatus,
+          status == .current || status == .downloaded
+        {
+          isAvailable = true
+          break
+        }
+
+        Thread.sleep(forTimeInterval: 0.5)
+      }
+
+      guard isAvailable else {
+        throw NSError(
+          domain: NSCocoaErrorDomain,
+          code: NSFileReadUnknownError,
+          userInfo: [
+            NSLocalizedDescriptionKey:
+              "Timed out waiting for iCloud to download \(sourceURL.lastPathComponent)."
+          ]
+        )
+      }
+
+      let coordinator = NSFileCoordinator(filePresenter: nil)
+      var coordinationError: NSError?
+      var copyError: Error?
+
+      coordinator.coordinate(
+        readingItemAt: sourceURL,
+        options: .withoutChanges,
+        error: &coordinationError
+      ) { coordinatedURL in
         do {
-          guard
-            let cacheDirectory = fileManager.urls(
-              for: .cachesDirectory,
-              in: .userDomainMask
-            ).first
-          else {
-            throw CocoaError(.fileNoSuchFile)
+          if fileManager.fileExists(atPath: destinationURL.path) {
+            try fileManager.removeItem(at: destinationURL)
           }
 
-          let directory = cacheDirectory.appendingPathComponent(
-            "VariantLibraryCache",
-            isDirectory: true
+          try fileManager.copyItem(
+            at: coordinatedURL,
+            to: destinationURL
           )
-          try fileManager.createDirectory(
-            at: directory,
-            withIntermediateDirectories: true
-          )
-
-          let cacheKey = SHA256.hash(
-            data: Data(sourceURL.standardizedFileURL.absoluteString.utf8)
-          )
-          .map { String(format: "%02x", $0) }
-          .joined()
-
-          let destinationURL = directory.appendingPathComponent(
-            "\(cacheKey).\(sourceURL.pathExtension)"
-          )
-
-          try fileManager.startDownloadingUbiquitousItem(at: sourceURL)
-
-          let deadline = Date().addingTimeInterval(120)
-          var isAvailable = false
-
-          while Date() < deadline {
-            let values = try sourceURL.resourceValues(
-              forKeys: [.ubiquitousItemDownloadingStatusKey]
-            )
-
-            if let status = values.ubiquitousItemDownloadingStatus,
-              status == .current || status == .downloaded
-            {
-              isAvailable = true
-              break
-            }
-
-            Thread.sleep(forTimeInterval: 0.5)
-          }
-
-          guard isAvailable else {
-            throw NSError(
-              domain: NSCocoaErrorDomain,
-              code: NSFileReadUnknownError,
-              userInfo: [
-                NSLocalizedDescriptionKey:
-                  "Timed out waiting for iCloud to download \(sourceURL.lastPathComponent)."
-              ]
-            )
-          }
-
-          let coordinator = NSFileCoordinator(filePresenter: nil)
-          var coordinationError: NSError?
-          var copyError: Error?
-
-          coordinator.coordinate(
-            readingItemAt: sourceURL,
-            options: .withoutChanges,
-            error: &coordinationError
-          ) { coordinatedURL in
-            do {
-              if fileManager.fileExists(atPath: destinationURL.path) {
-                try fileManager.removeItem(at: destinationURL)
-              }
-
-              try fileManager.copyItem(
-                at: coordinatedURL,
-                to: destinationURL
-              )
-            } catch {
-              copyError = error
-            }
-          }
-
-          if let coordinationError {
-            throw coordinationError
-          }
-
-          if let copyError {
-            throw copyError
-          }
-
-          continuation.resume(returning: destinationURL)
         } catch {
-          continuation.resume(throwing: error)
+          copyError = error
         }
       }
+
+      if let coordinationError {
+        throw coordinationError
+      }
+
+      if let copyError {
+        throw copyError
+      }
+
+      return destinationURL
     }
-  }
 
   func refresh() async {
     guard !isLoading else { return }

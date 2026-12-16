@@ -56,16 +56,23 @@ class ImageLoader: ObservableObject {
         message:
           "Loading cover image: \(self.comicFilename):\(self.pageFilename)"
       )
-      let imageData = try await ArchiveAPI().loadCover(
-        comicFilename: self.comicFilename,
-        pageFilename: self.pageFilename
-      )
 
-      if imageData != nil {
-        self.image = imageData!.toUIImage()
+      do {
+        let imageData = try await ArchiveAPI().loadCover(
+          comicFilename: self.comicFilename,
+          pageFilename: self.pageFilename
+        )
+
+        if let imageData {
+          self.image = imageData.toUIImage()
+        }
+      } catch {
+        Log().error(
+          tag: TAG,
+          message: "Failed to load cover image: \(error)"
+        )
       }
     }
-
   }
 
   private func doLoadPage() {
@@ -75,15 +82,22 @@ class ImageLoader: ObservableObject {
         message:
           "Loading page image: \(self.comicFilename):\(self.pageFilename)"
       )
-      let imageData = try await ArchiveAPI().loadPage(
-        comicFilename: self.comicFilename,
-        pageFilename: self.pageFilename
-      )
 
-      if imageData != nil {
-        self.image = imageData!.toUIImage()
+      do {
+        let imageData = try await ArchiveAPI().loadPage(
+          comicFilename: self.comicFilename,
+          pageFilename: self.pageFilename
+        )
+
+        if let imageData {
+          self.image = imageData.toUIImage()
+        }
+      } catch {
+        Log().error(
+          tag: TAG,
+          message: "Failed to load page image: \(error)"
+        )
       }
     }
-
   }
 }

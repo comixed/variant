@@ -18,6 +18,7 @@
 
 import shared
 
+@MainActor
 public let COMIC_BOOK_LIST = [
   ComicBook(
     path: "/api/v1/comics/1",
