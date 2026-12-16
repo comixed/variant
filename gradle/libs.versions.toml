@@ -18,6 +18,7 @@ readium-version = "3.4.0"
 androidx-lifecycle = "2.11.1"
 coil-version = "3.7.0"
 androidx-documentfile = "1.1.0"
+moko-resources = "0.27.1"
 
 [libraries]
 kotlin-test = { group = "org.jetbrains.kotlin", name = "kotlin-test", version.ref = "kotlin" }
@@ -81,6 +82,10 @@ kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 xml-util = { group = "io.github.pdvrieze.xmlutil", name = "core", version.ref = "xml-util-version" }
 xml-util-serialization = { group = "io.github.pdvrieze.xmlutil", name = "serialization", version.ref = "xml-util-version" }
 
+# i18n
+moko-resources = { group = "dev.icerock.moko", name = "resources", version.ref = "moko-resources" }
+moko-resources-compose = { group = "dev.icerock.moko", name = "resources-compose", version.ref = "moko-resources" }
+
 # testing
 roboelectric = { group = "org.robolectric", name = "robolectric", version = "4.18.1" }
 ktor-client-mock = { group = "io.ktor", name = "ktor-client-mock", version.ref = "ktor-version" }
@@ -99,6 +104,7 @@ ksp = { id = "com.google.devtools.ksp", version.ref = "ksp-version" }
 native-coroutines = { id = "com.rickclephas.kmp.nativecoroutines", version.ref = "kmp-nativecoroutines-version" }
 plugin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version = "2.5.0" }
 spotless = { id = "com.diffplug.spotless", version.ref = "spotless-version" }
+moko-resources = { id = "dev.icerock.mobile.multiplatform-resources", version.ref = "moko-resources" }
 
 [bundles]
 android-compose = ["koin-androidx-compose", "androidx-compose-material3", "androidx-compose-material3-android", "androidx-compose-material3-navigation", "androidx-compose-material-icons-extended"]

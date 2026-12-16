@@ -10,6 +10,14 @@ plugins {
   alias(libs.plugins.ksp)
   alias(libs.plugins.native.coroutines)
   alias(libs.plugins.plugin.serialization)
+
+  alias(libs.plugins.moko.resources)
+}
+
+multiplatformResources {
+  resourcesPackage.set("org.comixedproject.variant.resources")
+  resourcesClassName.set("MR")
+  iosBaseLocalizationRegion.set("en")
 }
 
 kotlin {
@@ -21,12 +29,22 @@ kotlin {
 
     compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
 
-    withHostTest { isIncludeAndroidResources = false }
+    withHostTest { isIncludeAndroidResources = true }
   }
 
-  iosArm64().binaries.framework { baseName = "shared" }
+  iosArm64().binaries.framework {
+    baseName = "shared"
 
-  iosSimulatorArm64 { binaries.framework { baseName = "shared" } }
+    export(libs.moko.resources)
+  }
+
+  iosSimulatorArm64 {
+    binaries.framework {
+      baseName = "shared"
+
+      export(libs.moko.resources)
+    }
+  }
 
   sourceSets {
     all { languageSettings.optIn("kotlin.experimental.ExperimentalObjCName") }
@@ -58,6 +76,9 @@ kotlin {
       implementation(libs.stately.concurrent.collections)
 
       api(libs.kmp.viewmodel.core)
+
+      api(libs.moko.resources)
+      api(libs.moko.resources.compose)
     }
 
     commonTest.dependencies {

@@ -37,10 +37,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.download.DownloadItem
 import org.comixedproject.variant.download.DownloadStatus
 import org.comixedproject.variant.model.catalog.CatalogPublication
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.downloads_empty_description
+import org.comixedproject.variant.resources.downloads_empty_title
+import org.comixedproject.variant.resources.downloads_refresh
+import org.comixedproject.variant.resources.downloads_section_completed
+import org.comixedproject.variant.resources.downloads_section_in_progress
+import org.comixedproject.variant.resources.downloads_section_needs_attention
+import org.comixedproject.variant.resources.downloads_title
 import org.comixedproject.variant.viewmodel.DownloadsState
 
 @Composable
@@ -58,12 +67,15 @@ fun DownloadsContent(
   ) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
       Text(
-        text = "Downloads",
+        text = stringResource(MR.strings.downloads_title),
         style = MaterialTheme.typography.headlineMedium,
         modifier = Modifier.weight(1f),
       )
       IconButton(onClick = onRefresh) {
-        Icon(Icons.Outlined.Refresh, contentDescription = "Refresh downloads")
+        Icon(
+          Icons.Outlined.Refresh,
+          contentDescription = stringResource(MR.strings.downloads_refresh),
+        )
       }
     }
 
@@ -77,9 +89,12 @@ fun DownloadsContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
       ) {
-        Text("No downloads", style = MaterialTheme.typography.titleLarge)
         Text(
-          "Comics you download from Discover will appear here.",
+          stringResource(MR.strings.downloads_empty_title),
+          style = MaterialTheme.typography.titleLarge,
+        )
+        Text(
+          stringResource(MR.strings.downloads_empty_description),
           style = MaterialTheme.typography.bodyMedium,
           modifier = Modifier.padding(top = 8.dp),
         )
@@ -90,7 +105,7 @@ fun DownloadsContent(
         verticalArrangement = Arrangement.spacedBy(20.dp),
       ) {
         DownloadSection(
-          title = "In progress",
+          title = stringResource(MR.strings.downloads_section_in_progress),
           downloads =
             state.downloads.filter {
               it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.DOWNLOADING
@@ -100,14 +115,14 @@ fun DownloadsContent(
           onRemove = onRemove,
         )
         DownloadSection(
-          title = "Completed",
+          title = stringResource(MR.strings.downloads_section_completed),
           downloads = state.downloads.filter { it.status == DownloadStatus.COMPLETED },
           onStart = onStart,
           onCancel = onCancel,
           onRemove = onRemove,
         )
         DownloadSection(
-          title = "Needs attention",
+          title = stringResource(MR.strings.downloads_section_needs_attention),
           downloads =
             state.downloads.filter {
               it.status == DownloadStatus.FAILED || it.status == DownloadStatus.CANCELLED

@@ -33,10 +33,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.download.DownloadItem
 import org.comixedproject.variant.download.DownloadStatus
 import org.comixedproject.variant.model.catalog.CatalogPublication
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.download_cancel
+import org.comixedproject.variant.resources.download_progress
+import org.comixedproject.variant.resources.download_remove
+import org.comixedproject.variant.resources.download_retry
+import org.comixedproject.variant.resources.download_start
+import org.comixedproject.variant.resources.download_status_cancelled
+import org.comixedproject.variant.resources.download_status_completed
+import org.comixedproject.variant.resources.download_status_downloading
+import org.comixedproject.variant.resources.download_status_failed
+import org.comixedproject.variant.resources.download_status_queued
+import org.comixedproject.variant.resources.download_unknown_size
 
 @Composable
 fun DownloadRow(
@@ -58,7 +71,10 @@ fun DownloadRow(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
 
-      Text(text = download.status.displayName(), style = MaterialTheme.typography.labelLarge)
+      Text(
+        text = stringResource(download.status.stringResource()),
+        style = MaterialTheme.typography.labelLarge,
+      )
 
       if (download.status == DownloadStatus.DOWNLOADING) {
         val progress =
@@ -74,7 +90,11 @@ fun DownloadRow(
 
         Text(
           text =
-            "${download.downloadedBytes.formatBytes()} of ${download.totalBytes?.formatBytes() ?: "unknown size"}",
+            stringResource(
+              MR.strings.download_progress,
+              download.downloadedBytes.formatBytes(),
+              download.totalBytes?.formatBytes() ?: stringResource(MR.strings.download_unknown_size),
+            ),
           style = MaterialTheme.typography.bodySmall,
         )
       }
@@ -93,28 +113,36 @@ fun DownloadRow(
           DownloadStatus.FAILED,
           DownloadStatus.CANCELLED -> {
             Button(onClick = onStart) {
-              Text(if (download.status == DownloadStatus.QUEUED) "Start" else "Retry")
+              Text(
+                stringResource(
+                  if (download.status == DownloadStatus.QUEUED) {
+                    MR.strings.download_start
+                  } else {
+                    MR.strings.download_retry
+                  }
+                )
+              )
             }
           }
           DownloadStatus.DOWNLOADING -> {
-            OutlinedButton(onClick = onCancel) { Text("Cancel") }
+            OutlinedButton(onClick = onCancel) { Text(stringResource(MR.strings.download_cancel)) }
           }
           DownloadStatus.COMPLETED -> Unit
         }
 
-        OutlinedButton(onClick = onRemove) { Text("Remove") }
+        OutlinedButton(onClick = onRemove) { Text(stringResource(MR.strings.download_remove)) }
       }
     }
   }
 }
 
-private fun DownloadStatus.displayName(): String =
+private fun DownloadStatus.stringResource() =
   when (this) {
-    DownloadStatus.QUEUED -> "Queued"
-    DownloadStatus.DOWNLOADING -> "Downloading"
-    DownloadStatus.COMPLETED -> "Completed"
-    DownloadStatus.FAILED -> "Failed"
-    DownloadStatus.CANCELLED -> "Cancelled"
+    DownloadStatus.QUEUED -> MR.strings.download_status_queued
+    DownloadStatus.DOWNLOADING -> MR.strings.download_status_downloading
+    DownloadStatus.COMPLETED -> MR.strings.download_status_completed
+    DownloadStatus.FAILED -> MR.strings.download_status_failed
+    DownloadStatus.CANCELLED -> MR.strings.download_status_cancelled
   }
 
 private fun Long.formatBytes(): String {

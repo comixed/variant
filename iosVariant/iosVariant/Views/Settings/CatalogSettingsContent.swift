@@ -40,9 +40,9 @@ struct CatalogSettingsContent: View {
             Image(systemName: "books.vertical")
               .font(.largeTitle)
               .foregroundStyle(.secondary)
-            Text("No Catalogs Configured")
+            Text(AppLocalization.localized(MR.strings().settings_no_catalogs))
               .font(.headline)
-            Text("Add an OPDS catalog to browse its comics.")
+            Text(AppLocalization.localized(MR.strings().settings_add_catalog_description))
               .foregroundStyle(.secondary)
           }
           .frame(maxWidth: .infinity)
@@ -60,24 +60,33 @@ struct CatalogSettingsContent: View {
                 connectionToRemove = connection
                 isConfirmingRemoval = true
               } label: {
-                Label("Remove", systemImage: "trash")
+                Label(
+                  AppLocalization.localized(MR.strings().action_remove),
+                  systemImage: "trash"
+                )
               }
             }
           }
         }
       } header: {
-        Text("OPDS Catalogs")
+        Text(AppLocalization.localized(MR.strings().settings_opds_catalogs))
       } footer: {
-        Text("Catalog credentials are stored securely on this device.")
+        Text(AppLocalization.localized(MR.strings().settings_catalog_credentials_notice))
       }
     }
-    .navigationTitle("Catalogs")
+    .navigationTitle(AppLocalization.localized(MR.strings().settings_catalog_connections))
+    .navigationSubtitle(
+      AppLocalization.localized(MR.strings().settings_catalog_connections_description)
+    )
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Button {
           isAddingConnection = true
         } label: {
-          Label("Add Catalog", systemImage: "plus")
+          Label(
+            AppLocalization.localized(MR.strings().settings_add_catalog),
+            systemImage: "plus"
+          )
         }
       }
     }
@@ -107,21 +116,34 @@ struct CatalogSettingsContent: View {
       }
     }
     .confirmationDialog(
-      "Remove Catalog?",
+      AppLocalization.localized(MR.strings().settings_remove_catalog_title),
       isPresented: $isConfirmingRemoval,
       titleVisibility: .visible
     ) {
-      Button("Remove", role: .destructive) {
+      Button(
+        AppLocalization.localized(MR.strings().action_remove),
+        role: .destructive
+      ) {
         if let connection = connectionToRemove {
           onRemoveConnection(connection.configuration.id)
         }
         connectionToRemove = nil
       }
-      Button("Cancel", role: .cancel) {
+      Button(
+        AppLocalization.localized(MR.strings().action_cancel),
+        role: .cancel
+      ) {
         connectionToRemove = nil
       }
     } message: {
-      Text("This removes the catalog and its saved credentials from this device.")
+      if let connection = connectionToRemove {
+        Text(
+          AppLocalization.localizedFormat(
+            MR.strings().settings_remove_catalog_message,
+            arguments: [connection.configuration.name]
+          )
+        )
+      }
     }
   }
 }

@@ -4,8 +4,16 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3
- * of the License, or (at your option) any later version.
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses>
  */
 
 package org.comixedproject.variant.android.view.settings
@@ -32,10 +40,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.model.catalog.CatalogConfiguration
 import org.comixedproject.variant.model.catalog.CatalogConnection
 import org.comixedproject.variant.model.catalog.CatalogCredentials
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.action_cancel
+import org.comixedproject.variant.resources.action_remove
+import org.comixedproject.variant.resources.settings_add_catalog
+import org.comixedproject.variant.resources.settings_catalog_connections
+import org.comixedproject.variant.resources.settings_catalog_connections_description
+import org.comixedproject.variant.resources.settings_no_catalogs
+import org.comixedproject.variant.resources.settings_remove_catalog_message
+import org.comixedproject.variant.resources.settings_remove_catalog_title
 
 @Composable
 fun CatalogSettingsContent(
@@ -51,6 +69,14 @@ fun CatalogSettingsContent(
   var addingConnection by rememberSaveable { mutableStateOf(false) }
   var removingConnection by remember { mutableStateOf<CatalogConnection?>(null) }
 
+  val catalogConnectionsTitle = stringResource(MR.strings.settings_catalog_connections)
+  val description = stringResource(MR.strings.settings_catalog_connections_description)
+  val addLabel = stringResource(MR.strings.settings_add_catalog)
+  val noCatalogsMessage = stringResource(MR.strings.settings_no_catalogs)
+  val removeTitle = stringResource(MR.strings.settings_remove_catalog_title)
+  val removeLabel = stringResource(MR.strings.action_remove)
+  val cancelLabel = stringResource(MR.strings.action_cancel)
+
   LazyColumn(
     modifier = modifier.fillMaxSize().padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -58,18 +84,15 @@ fun CatalogSettingsContent(
     item {
       Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Column {
-          Text("Catalog connections", style = MaterialTheme.typography.headlineSmall)
-          Text(
-            "Manage the OPDS catalogs available to Variant.",
-            style = MaterialTheme.typography.bodyMedium,
-          )
+          Text(catalogConnectionsTitle, style = MaterialTheme.typography.headlineSmall)
+          Text(description, style = MaterialTheme.typography.bodyMedium)
         }
-        Button(onClick = { addingConnection = true }) { Text("Add") }
+        Button(onClick = { addingConnection = true }) { Text(addLabel) }
       }
     }
 
     if (connections.isEmpty()) {
-      item { Text("No catalogs have been configured.", style = MaterialTheme.typography.bodyLarge) }
+      item { Text(noCatalogsMessage, style = MaterialTheme.typography.bodyLarge) }
     } else {
       items(connections, key = { it.configuration.id }) { connection ->
         CatalogConnectionCard(
@@ -117,8 +140,12 @@ fun CatalogSettingsContent(
   removingConnection?.let { connection ->
     AlertDialog(
       onDismissRequest = { removingConnection = null },
-      title = { Text("Remove catalog?") },
-      text = { Text("Remove ${connection.configuration.name} and its saved credentials?") },
+      title = { Text(removeTitle) },
+      text = {
+        Text(
+          stringResource(MR.strings.settings_remove_catalog_message, connection.configuration.name)
+        )
+      },
       confirmButton = {
         TextButton(
           onClick = {
@@ -126,10 +153,10 @@ fun CatalogSettingsContent(
             removingConnection = null
           }
         ) {
-          Text("Remove")
+          Text(removeLabel)
         }
       },
-      dismissButton = { TextButton(onClick = { removingConnection = null }) { Text("Cancel") } },
+      dismissButton = { TextButton(onClick = { removingConnection = null }) { Text(cancelLabel) } },
     )
   }
 }

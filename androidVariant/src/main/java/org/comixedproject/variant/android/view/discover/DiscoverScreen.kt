@@ -26,6 +26,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.icerock.moko.resources.compose.stringResource
+import java.util.Locale
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.download_queued_confirmation
+import org.comixedproject.variant.resources.publication_queued_confirmation
 import org.comixedproject.variant.viewmodel.CatalogBrowsingViewModel
 import org.comixedproject.variant.viewmodel.CatalogSettingsViewModel
 import org.comixedproject.variant.viewmodel.DownloadsViewModel
@@ -64,6 +69,9 @@ fun DiscoverScreen(onViewDownloads: () -> Unit, modifier: Modifier = Modifier) {
     }
   }
 
+  val publicationQueuedFormat = stringResource(MR.strings.publication_queued_confirmation)
+  val genericQueuedConfirmation = stringResource(MR.strings.download_queued_confirmation)
+
   DiscoverContent(
     connections = connections,
     selectedConnection = selectedConnection,
@@ -77,7 +85,9 @@ fun DiscoverScreen(onViewDownloads: () -> Unit, modifier: Modifier = Modifier) {
       selectedConnection?.let { connection ->
         val queued = downloadsViewModel.queueAndStart(connection.configuration.id, publication)
         downloadConfirmation =
-          queued?.publication?.title?.let { "$it queued" } ?: queued?.let { "Download queued" }
+          queued?.publication?.title?.let { title ->
+            String.format(Locale.getDefault(), publicationQueuedFormat, title)
+          } ?: queued?.let { genericQueuedConfirmation }
       }
     },
     downloadError = downloadsState.error,

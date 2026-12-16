@@ -4,8 +4,8 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, either version 3
+ * of the License, or (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -61,30 +61,48 @@ struct CatalogConnectionEditorView: View {
 
   var body: some View {
     Form {
-      Section("Catalog") {
-        TextField("Name", text: $name)
-          .textInputAutocapitalization(.words)
+      Section(
+        AppLocalization.localized(MR.strings().discover_catalog_label)
+      ) {
+        TextField(
+          AppLocalization.localized(MR.strings().connection_name),
+          text: $name
+        )
+        .textInputAutocapitalization(.words)
 
-        TextField("Root URL", text: $rootUrl)
-          .keyboardType(.URL)
-          .textInputAutocapitalization(.never)
-          .autocorrectionDisabled()
+        TextField(
+          AppLocalization.localized(MR.strings().connection_root_url),
+          text: $rootUrl
+        )
+        .keyboardType(.URL)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
       }
 
       Section {
-        TextField("Username", text: $username)
-          .textInputAutocapitalization(.never)
-          .autocorrectionDisabled()
+        TextField(
+          AppLocalization.localized(MR.strings().connection_username),
+          text: $username
+        )
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
 
         SecureField(
           existingCredentials == nil
-            ? "Password"
-            : "New password (leave blank to keep current)",
+            ? AppLocalization.localized(MR.strings().connection_password)
+            : AppLocalization.localized(
+              MR.strings().connection_new_password_keep_current
+            ),
           text: $password
         )
 
         if existingCredentials != nil {
-          Button("Remove Saved Credentials", role: .destructive) {
+          Button(
+            AppLocalization.localized(
+              MR.strings().connection_remove_saved_credentials
+            ),
+            role: .destructive
+          ) {
             guard let id = connection?.configuration.id else { return }
             onRemoveCredentials(id)
             credentialsRemoved = true
@@ -93,10 +111,16 @@ struct CatalogConnectionEditorView: View {
           }
         }
       } header: {
-        Text("Optional Credentials")
+        Text(
+          AppLocalization.localized(
+            MR.strings().connection_optional_credentials
+          )
+        )
       } footer: {
         Text(
-          "Leave both fields blank for an unauthenticated catalog. Existing passwords are never displayed."
+          AppLocalization.localized(
+            MR.strings().connection_credentials_footer
+          )
         )
       }
 
@@ -107,19 +131,32 @@ struct CatalogConnectionEditorView: View {
         }
       }
     }
-    .navigationTitle(connection == nil ? "Add Catalog" : "Edit Catalog")
+    .navigationTitle(
+      AppLocalization.localized(
+        connection == nil
+          ? MR.strings().settings_add_catalog
+          : MR.strings().settings_edit_catalog
+      )
+    )
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
-        Button("Cancel") { dismiss() }
+        Button(
+          AppLocalization.localized(MR.strings().connection_cancel)
+        ) {
+          dismiss()
+        }
       }
 
       ToolbarItem(placement: .confirmationAction) {
-        Button("Save", action: save)
-          .disabled(
-            name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-              || rootUrl.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-          )
+        Button(
+          AppLocalization.localized(MR.strings().connection_save),
+          action: save
+        )
+        .disabled(
+          name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || rootUrl.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        )
       }
     }
   }
@@ -130,7 +167,9 @@ struct CatalogConnectionEditorView: View {
     let cleanUsername = username.trimmingCharacters(in: .whitespacesAndNewlines)
 
     guard !cleanName.isEmpty, !cleanUrl.isEmpty else {
-      errorMessage = "A catalog name and root URL are required."
+      errorMessage = AppLocalization.localized(
+        MR.strings().connection_required_fields_error
+      )
       return
     }
 
@@ -140,19 +179,25 @@ struct CatalogConnectionEditorView: View {
       if let existingCredentials,
         cleanUsername != existingCredentials.username
       {
-        errorMessage = "Enter a new password when changing the username."
+        errorMessage = AppLocalization.localized(
+          MR.strings().connection_username_change_password_error
+        )
         return
       }
 
       if existingCredentials != nil && cleanUsername.isEmpty {
-        errorMessage = "Use Remove Saved Credentials to clear the credentials."
+        errorMessage = AppLocalization.localized(
+          MR.strings().connection_remove_credentials_error
+        )
         return
       }
 
       newCredentials = nil
     } else {
       guard !cleanUsername.isEmpty else {
-        errorMessage = "A username is required when entering a password."
+        errorMessage = AppLocalization.localized(
+          MR.strings().connection_password_username_error
+        )
         return
       }
 

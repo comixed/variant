@@ -18,43 +18,55 @@
 
 package org.comixedproject.variant.android.view
 
-import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
-import org.comixedproject.variant.android.R
+import dev.icerock.moko.resources.StringResource
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.destination_discover
+import org.comixedproject.variant.resources.destination_downloads
+import org.comixedproject.variant.resources.destination_library
+import org.comixedproject.variant.resources.destination_settings
+import org.comixedproject.variant.resources.discover_description
+import org.comixedproject.variant.resources.discover_title
+import org.comixedproject.variant.resources.downloads_description
+import org.comixedproject.variant.resources.downloads_title
+import org.comixedproject.variant.resources.library_description
+import org.comixedproject.variant.resources.library_title
+import org.comixedproject.variant.resources.settings_description
+import org.comixedproject.variant.resources.settings_title
 
 enum class AppDestination(
   val icon: ImageVector,
-  @StringRes val label: Int,
-  @StringRes val title: Int,
-  @StringRes val description: Int,
+  val label: StringResource,
+  val title: StringResource,
+  val description: StringResource,
 ) {
   LIBRARY(
     Icons.Outlined.MenuBook,
-    R.string.destination_library,
-    R.string.library_title,
-    R.string.library_description,
+    MR.strings.destination_library,
+    MR.strings.library_title,
+    MR.strings.library_description,
   ),
   DISCOVER(
     Icons.Outlined.Explore,
-    R.string.destination_discover,
-    R.string.discover_title,
-    R.string.discover_description,
+    MR.strings.destination_discover,
+    MR.strings.discover_title,
+    MR.strings.discover_description,
   ),
   DOWNLOADS(
     Icons.Outlined.Download,
-    R.string.destination_downloads,
-    R.string.downloads_title,
-    R.string.downloads_description,
+    MR.strings.destination_downloads,
+    MR.strings.downloads_title,
+    MR.strings.downloads_description,
   ),
   SETTINGS(
     Icons.Outlined.Settings,
-    R.string.destination_settings,
-    R.string.settings_title,
-    R.string.settings_description,
+    MR.strings.destination_settings,
+    MR.strings.settings_title,
+    MR.strings.settings_description,
   ),
 }

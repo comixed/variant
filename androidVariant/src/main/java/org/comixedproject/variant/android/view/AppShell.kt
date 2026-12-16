@@ -36,8 +36,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.android.view.discover.DiscoverScreen
 import org.comixedproject.variant.android.view.downloads.DownloadsScreen
 import org.comixedproject.variant.android.view.reading.ComicReaderScreen

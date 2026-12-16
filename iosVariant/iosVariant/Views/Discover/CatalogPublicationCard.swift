@@ -4,8 +4,8 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3
- * of the License, or (at your option) any later version.
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -43,7 +43,7 @@ struct CatalogPublicationCard: View {
 
   private var totalSize: String {
     guard let totalBytes = download?.totalBytes?.int64Value else {
-      return "unknown size"
+      return AppLocalization.localized(MR.strings().download_unknown_size)
     }
     return ByteCountFormatter.string(fromByteCount: totalBytes, countStyle: .file)
   }
@@ -60,10 +60,17 @@ struct CatalogPublicationCard: View {
         }
       }
       .frame(width: 88, height: 132)
-      .accessibilityLabel("Cover of \(publication.title ?? "publication")")
+      .accessibilityLabel(
+        AppLocalization.localizedFormat(
+          MR.strings().publication_cover_accessibility,
+          arguments: [
+            publication.title ?? AppLocalization.localized(MR.strings().publication_untitled)
+          ]
+        )
+      )
 
       VStack(alignment: .leading, spacing: 4) {
-        Text(publication.title ?? "Untitled publication")
+        Text(publication.title ?? AppLocalization.localized(MR.strings().publication_untitled))
           .font(.headline)
 
         if let subtitle = publication.subtitle {
@@ -107,13 +114,19 @@ struct CatalogPublicationCard: View {
   private var downloadStatus: some View {
     switch download?.status {
     case .queued:
-      Label("Queued", systemImage: "clock")
-        .font(.subheadline.weight(.medium))
+      Label(
+        AppLocalization.localized(MR.strings().publication_download_queued),
+        systemImage: "clock"
+      )
+      .font(.subheadline.weight(.medium))
 
     case .downloading:
       VStack(alignment: .leading, spacing: 4) {
-        Label("Downloading", systemImage: "arrow.down.circle")
-          .font(.subheadline.weight(.medium))
+        Label(
+          AppLocalization.localized(MR.strings().publication_download_downloading),
+          systemImage: "arrow.down.circle"
+        )
+        .font(.subheadline.weight(.medium))
 
         if let totalBytes = download?.totalBytes?.int64Value, totalBytes > 0 {
           ProgressView(
@@ -124,21 +137,32 @@ struct CatalogPublicationCard: View {
           ProgressView()
         }
 
-        Text("\(downloadedSize) of \(totalSize)")
-          .font(.caption)
-          .foregroundStyle(.secondary)
+        Text(
+          AppLocalization.localizedFormat(
+            MR.strings().download_progress,
+            arguments: [downloadedSize, totalSize]
+          )
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
       }
 
     case .completed:
-      Label("Downloaded", systemImage: "checkmark.circle")
-        .font(.subheadline.weight(.medium))
-        .foregroundStyle(.green)
+      Label(
+        AppLocalization.localized(MR.strings().publication_download_downloaded),
+        systemImage: "checkmark.circle"
+      )
+      .font(.subheadline.weight(.medium))
+      .foregroundStyle(.green)
 
     case .failed:
       VStack(alignment: .leading, spacing: 4) {
-        Label("Failed", systemImage: "exclamationmark.triangle")
-          .font(.subheadline.weight(.medium))
-          .foregroundStyle(.red)
+        Label(
+          AppLocalization.localized(MR.strings().publication_download_failed),
+          systemImage: "exclamationmark.triangle"
+        )
+        .font(.subheadline.weight(.medium))
+        .foregroundStyle(.red)
 
         if let errorMessage = download?.errorMessage {
           Text(errorMessage)
@@ -146,22 +170,34 @@ struct CatalogPublicationCard: View {
             .foregroundStyle(.red)
         }
 
-        Button("Retry download", action: onDownload)
-          .buttonStyle(.borderedProminent)
+        Button(
+          AppLocalization.localized(MR.strings().publication_retry_download),
+          action: onDownload
+        )
+        .buttonStyle(.borderedProminent)
       }
 
     case .cancelled:
       VStack(alignment: .leading, spacing: 4) {
-        Label("Cancelled", systemImage: "xmark.circle")
-          .font(.subheadline.weight(.medium))
+        Label(
+          AppLocalization.localized(MR.strings().publication_download_cancelled),
+          systemImage: "xmark.circle"
+        )
+        .font(.subheadline.weight(.medium))
 
-        Button("Download again", action: onDownload)
-          .buttonStyle(.borderedProminent)
+        Button(
+          AppLocalization.localized(MR.strings().publication_download_again),
+          action: onDownload
+        )
+        .buttonStyle(.borderedProminent)
       }
 
     default:
       Button(action: onDownload) {
-        Label("Download", systemImage: "arrow.down.circle")
+        Label(
+          AppLocalization.localized(MR.strings().publication_download),
+          systemImage: "arrow.down.circle"
+        )
       }
       .buttonStyle(.borderedProminent)
     }

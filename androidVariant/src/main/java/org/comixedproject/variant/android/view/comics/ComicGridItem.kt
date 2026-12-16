@@ -30,9 +30,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.android.COMIC_BOOK_LIST
 import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.model.library.ComicBook
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.comic_issue_number
 
 @Composable
 fun ComicGridItem(comic: ComicBook, onClick: () -> Unit = {}) {
@@ -51,7 +54,7 @@ fun ComicGridItem(comic: ComicBook, onClick: () -> Unit = {}) {
 
       if (comic.metadata.issueNumber.isNotBlank()) {
         Text(
-          text = "Issue ${comic.metadata.issueNumber}",
+          text = stringResource(MR.strings.comic_issue_number, comic.metadata.issueNumber),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

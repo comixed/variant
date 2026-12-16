@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.download.DownloadItem
 import org.comixedproject.variant.model.catalog.CatalogConfiguration
@@ -58,6 +59,16 @@ import org.comixedproject.variant.model.catalog.CatalogFeed
 import org.comixedproject.variant.model.catalog.CatalogGroup
 import org.comixedproject.variant.model.catalog.CatalogLink
 import org.comixedproject.variant.model.catalog.CatalogPublication
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.discover_add_catalog_description
+import org.comixedproject.variant.resources.discover_catalog_label
+import org.comixedproject.variant.resources.discover_choose_catalog
+import org.comixedproject.variant.resources.discover_go_back
+import org.comixedproject.variant.resources.discover_no_catalogs
+import org.comixedproject.variant.resources.discover_refresh_catalog
+import org.comixedproject.variant.resources.discover_retry
+import org.comixedproject.variant.resources.discover_title
+import org.comixedproject.variant.resources.discover_view_downloads
 import org.comixedproject.variant.viewmodel.CatalogBrowsingState
 
 @Composable
@@ -124,19 +135,25 @@ fun DiscoverContent(
     ) {
       if (state.canGoBack) {
         IconButton(onClick = onBack) {
-          Icon(Icons.Outlined.ArrowBack, contentDescription = "Go back")
+          Icon(
+            Icons.Outlined.ArrowBack,
+            contentDescription = stringResource(MR.strings.discover_go_back),
+          )
         }
       }
 
       Text(
-        text = "Discover",
+        text = stringResource(MR.strings.discover_title),
         style = MaterialTheme.typography.headlineMedium,
         modifier = Modifier.weight(1f),
       )
 
       if (feed != null) {
         IconButton(onClick = onRefresh, enabled = !state.isLoading) {
-          Icon(Icons.Outlined.Refresh, contentDescription = "Refresh catalog")
+          Icon(
+            Icons.Outlined.Refresh,
+            contentDescription = stringResource(MR.strings.discover_refresh_catalog),
+          )
         }
       }
     }
@@ -147,23 +164,31 @@ fun DiscoverContent(
           modifier = Modifier.padding(20.dp),
           verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-          Text("No catalogs configured", style = MaterialTheme.typography.titleMedium)
           Text(
-            "Add an OPDS catalog in Settings to browse its publications.",
+            stringResource(MR.strings.discover_no_catalogs),
+            style = MaterialTheme.typography.titleMedium,
+          )
+          Text(
+            stringResource(MR.strings.discover_add_catalog_description),
             style = MaterialTheme.typography.bodyMedium,
           )
         }
       }
     } else {
       Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Catalog", style = MaterialTheme.typography.labelLarge)
+        Text(
+          stringResource(MR.strings.discover_catalog_label),
+          style = MaterialTheme.typography.labelLarge,
+        )
 
         OutlinedButton(
           onClick = { catalogMenuExpanded = true },
           modifier = Modifier.fillMaxWidth(),
         ) {
           Text(
-            text = selectedConnection?.configuration?.name ?: "Choose a catalog",
+            text =
+              selectedConnection?.configuration?.name
+                ?: stringResource(MR.strings.discover_choose_catalog),
             modifier = Modifier.weight(1f),
           )
         }
@@ -193,7 +218,9 @@ fun DiscoverContent(
           horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Text(message, modifier = Modifier.weight(1f))
-          Button(onClick = onViewDownloads) { Text("View downloads") }
+          Button(onClick = onViewDownloads) {
+            Text(stringResource(MR.strings.discover_view_downloads))
+          }
         }
       }
     }
@@ -216,14 +243,14 @@ fun DiscoverContent(
           verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Text(error, color = MaterialTheme.colorScheme.error)
-          Button(onClick = onRefresh) { Text("Retry") }
+          Button(onClick = onRefresh) { Text(stringResource(MR.strings.discover_retry)) }
         }
       }
 
       feed == null -> {
         Spacer(modifier = Modifier.weight(1f))
         Text(
-          "Choose a catalog to start browsing.",
+          stringResource(MR.strings.discover_choose_catalog),
           modifier = Modifier.align(Alignment.CenterHorizontally),
           style = MaterialTheme.typography.bodyLarge,
         )

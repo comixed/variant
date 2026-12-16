@@ -6,6 +6,14 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation, either version 3 of the License, or
  * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses>
  */
 
 package org.comixedproject.variant.android.view.settings
@@ -27,10 +35,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.model.catalog.CatalogConfiguration
 import org.comixedproject.variant.model.catalog.CatalogConnection
 import org.comixedproject.variant.model.catalog.CatalogCredentials
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.connection_cancel
+import org.comixedproject.variant.resources.connection_catalog_url
+import org.comixedproject.variant.resources.connection_credentials_required_error
+import org.comixedproject.variant.resources.connection_name
+import org.comixedproject.variant.resources.connection_new_password_keep_current
+import org.comixedproject.variant.resources.connection_optional_credentials
+import org.comixedproject.variant.resources.connection_password
+import org.comixedproject.variant.resources.connection_remove_saved_credentials
+import org.comixedproject.variant.resources.connection_required_fields_error
+import org.comixedproject.variant.resources.connection_save
+import org.comixedproject.variant.resources.connection_username
+import org.comixedproject.variant.resources.connection_username_change_password_error
+import org.comixedproject.variant.resources.settings_add_catalog
+import org.comixedproject.variant.resources.settings_edit_catalog
 
 @Composable
 fun CatalogConnectionEditor(
@@ -54,30 +78,48 @@ fun CatalogConnectionEditor(
   var password by rememberSaveable(connection?.configuration?.id) { mutableStateOf("") }
   var error by rememberSaveable(connection?.configuration?.id) { mutableStateOf<String?>(null) }
 
+  val title =
+    stringResource(
+      if (connection == null) MR.strings.settings_add_catalog else MR.strings.settings_edit_catalog
+    )
+  val nameLabel = stringResource(MR.strings.connection_name)
+  val catalogUrlLabel = stringResource(MR.strings.connection_catalog_url)
+  val optionalCredentialsLabel = stringResource(MR.strings.connection_optional_credentials)
+  val usernameLabel = stringResource(MR.strings.connection_username)
+  val passwordLabel = stringResource(MR.strings.connection_password)
+  val newPasswordLabel = stringResource(MR.strings.connection_new_password_keep_current)
+  val removeCredentialsLabel = stringResource(MR.strings.connection_remove_saved_credentials)
+  val saveLabel = stringResource(MR.strings.connection_save)
+  val cancelLabel = stringResource(MR.strings.connection_cancel)
+  val requiredFieldsError = stringResource(MR.strings.connection_required_fields_error)
+  val credentialsRequiredError = stringResource(MR.strings.connection_credentials_required_error)
+  val usernameChangePasswordError =
+    stringResource(MR.strings.connection_username_change_password_error)
+
   AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text(if (connection == null) "Add catalog" else "Edit catalog") },
+    title = { Text(title) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
           value = name,
           onValueChange = { name = it },
-          label = { Text("Name") },
+          label = { Text(nameLabel) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
           value = rootUrl,
           onValueChange = { rootUrl = it },
-          label = { Text("Catalog URL") },
+          label = { Text(catalogUrlLabel) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),
         )
-        Text("Optional credentials", style = MaterialTheme.typography.titleSmall)
+        Text(optionalCredentialsLabel, style = MaterialTheme.typography.titleSmall)
         OutlinedTextField(
           value = username,
           onValueChange = { username = it },
-          label = { Text("Username") },
+          label = { Text(usernameLabel) },
           singleLine = true,
           modifier = Modifier.fillMaxWidth(),
         )
@@ -85,17 +127,14 @@ fun CatalogConnectionEditor(
           value = password,
           onValueChange = { password = it },
           label = {
-            Text(
-              if (connection?.credentials != null) "New password (leave blank to keep current)"
-              else "Password"
-            )
+            Text(if (connection?.credentials != null) newPasswordLabel else passwordLabel)
           },
           singleLine = true,
           visualTransformation = PasswordVisualTransformation(),
           modifier = Modifier.fillMaxWidth(),
         )
         if (connection?.credentials != null && onRemoveCredentials != null) {
-          TextButton(onClick = onRemoveCredentials) { Text("Remove saved credentials") }
+          TextButton(onClick = onRemoveCredentials) { Text(removeCredentialsLabel) }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
       }
@@ -110,15 +149,16 @@ fun CatalogConnectionEditor(
           val existingCredentials = connection?.credentials
 
           when {
-            cleanName.isEmpty() -> error = "Enter a catalog name."
-            cleanUrl.isEmpty() -> error = "Enter the catalog URL."
+            cleanName.isEmpty() || cleanUrl.isEmpty() -> error = requiredFieldsError
+
             (cleanUsername.isEmpty() && password.isNotEmpty()) ||
               (existingCredentials == null && cleanUsername.isNotEmpty() && password.isEmpty()) ->
-              error = "Enter both a username and password."
+              error = credentialsRequiredError
+
             existingCredentials != null &&
               password.isEmpty() &&
-              cleanUsername != existingCredentials.username ->
-              error = "Enter a new password when changing the username."
+              cleanUsername != existingCredentials.username -> error = usernameChangePasswordError
+
             else -> {
               val configuration =
                 CatalogConfiguration(
@@ -139,10 +179,10 @@ fun CatalogConnectionEditor(
           }
         }
       ) {
-        Text("Save")
+        Text(saveLabel)
       }
     },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    dismissButton = { TextButton(onClick = onDismiss) { Text(cancelLabel) } },
   )
 }
 
