@@ -3,8 +3,8 @@
  * Copyright (C) 2026, The ComiXed Project
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3
+ * it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, either version 3
  * of the License, or (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
@@ -33,6 +33,8 @@ struct DiscoverContent: View {
   let onLoadCover: (String) async -> UIImage?
   let onDownload: (CatalogPublication) -> Void
   let downloadError: String?
+
+  @State private var searchQueries: [String: String] = [:]
 
   private func downloadForPublication(
     _ publication: CatalogPublication
@@ -234,9 +236,25 @@ struct DiscoverContent: View {
               .padding(.horizontal)
           }
 
+          let searchKey =
+            "\(selectedConnection?.configuration.id ?? "")|\(state.currentUrl ?? feed.href)"
+          let searchPlaceholder = Utils.shared.localizedString(
+            stringRes: MR.strings().discover_search_placeholder
+          )
+          let searchBinding = Binding(
+            get: { searchQueries[searchKey, default: ""] },
+            set: { searchQueries[searchKey] = $0 }
+          )
+
+          TextField(searchPlaceholder, text: searchBinding)
+            .textFieldStyle(.roundedBorder)
+            .accessibilityLabel(searchPlaceholder)
+            .padding(.horizontal)
+
           ScrollView {
             CatalogFeedContent(
               feed: feed,
+              searchQuery: searchBinding.wrappedValue,
               onLinkSelected: onLinkSelected,
               onLoadCover: onLoadCover,
               onDownload: onDownload,

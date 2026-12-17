@@ -20,42 +20,49 @@ package org.comixedproject.variant.android.view.discover
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.download.DownloadItem
 import org.comixedproject.variant.model.catalog.CatalogFeed
+import org.comixedproject.variant.model.catalog.CatalogFeedSearch
 import org.comixedproject.variant.model.catalog.CatalogLink
 import org.comixedproject.variant.model.catalog.CatalogPublication
 import org.comixedproject.variant.resources.MR
 import org.comixedproject.variant.resources.catalog_browse
 import org.comixedproject.variant.resources.catalog_no_browseable_entries
 import org.comixedproject.variant.resources.catalog_publications
+import org.comixedproject.variant.resources.discover_search_no_results
 
 @Composable
 internal fun CatalogFeedContent(
   feed: CatalogFeed,
+  searchQuery: String = "",
   onLinkSelected: (CatalogLink) -> Unit,
   onDownload: (CatalogPublication) -> Unit,
   downloadForPublication: (CatalogPublication) -> DownloadItem?,
   loadCover: suspend (String) -> ByteArray?,
 ) {
-  Text(feed.title, style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+  val filteredFeed = CatalogFeedSearch.filter(feed, searchQuery)
+  val hasEntries =
+    filteredFeed.navigation.isNotEmpty() ||
+      filteredFeed.groups.isNotEmpty() ||
+      filteredFeed.publications.isNotEmpty()
 
-  if (feed.navigation.isNotEmpty()) {
+  Text(filteredFeed.title, style = MaterialTheme.typography.titleLarge)
+
+  if (filteredFeed.navigation.isNotEmpty()) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-      Text(
-        stringResource(MR.strings.catalog_browse),
-        style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
-      )
-      feed.navigation.forEach { link ->
+      Text(stringResource(MR.strings.catalog_browse), style = MaterialTheme.typography.titleMedium)
+      filteredFeed.navigation.forEach { link ->
         CatalogNavigationCard(link = link, onClick = { onLinkSelected(link) })
       }
     }
   }
 
-  feed.groups.forEach { group ->
+  filteredFeed.groups.forEach { group ->
     CatalogGroupContent(
       group = group,
       onLinkSelected = onLinkSelected,
@@ -65,12 +72,12 @@ internal fun CatalogFeedContent(
     )
   }
 
-  if (feed.publications.isNotEmpty()) {
+  if (filteredFeed.publications.isNotEmpty()) {
     Text(
       stringResource(MR.strings.catalog_publications),
-      style = androidx.compose.material3.MaterialTheme.typography.titleMedium,
+      style = MaterialTheme.typography.titleMedium,
     )
-    feed.publications.forEach { publication ->
+    filteredFeed.publications.forEach { publication ->
       CatalogPublicationCard(
         publication = publication,
         download = downloadForPublication(publication),
@@ -80,7 +87,15 @@ internal fun CatalogFeedContent(
     }
   }
 
-  if (feed.navigation.isEmpty() && feed.groups.isEmpty() && feed.publications.isEmpty()) {
-    Text(stringResource(MR.strings.catalog_no_browseable_entries))
+  if (!hasEntries) {
+    Text(
+      stringResource(
+        if (searchQuery.isBlank()) {
+          MR.strings.catalog_no_browseable_entries
+        } else {
+          MR.strings.discover_search_no_results
+        }
+      )
+    )
   }
 }

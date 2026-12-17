@@ -45,6 +45,8 @@
     <string name="discover_unable_to_load_catalog">Unable to Load Catalog</string>
     <string name="discover_retry">Retry</string>
     <string name="discover_select_catalog">Choose a catalog</string>
+    <string name="discover_search_placeholder">Search this list</string>
+    <string name="discover_search_no_results">No entries match your search.</string>
 
     <!-- Catalog feed -->
     <string name="catalog_browse">Browse</string>
