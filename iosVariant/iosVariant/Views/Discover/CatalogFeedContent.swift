@@ -3,9 +3,9 @@
  * Copyright (C) 2026, The ComiXed Project
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License
- * as published by the Free Software Foundation, either version 3
- * of the License, or (at your option) any later version.
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -21,18 +21,48 @@ import shared
 
 struct CatalogFeedContent: View {
   let feed: CatalogFeed
+  let searchQuery: String
   let onLinkSelected: (CatalogLink) -> Void
   let onLoadCover: (String) async -> UIImage?
   let onDownload: (CatalogPublication) -> Void
   let downloadForPublication: (CatalogPublication) -> DownloadItem?
 
+  init(
+    feed: CatalogFeed,
+    searchQuery: String = "",
+    onLinkSelected: @escaping (CatalogLink) -> Void,
+    onLoadCover: @escaping (String) async -> UIImage?,
+    onDownload: @escaping (CatalogPublication) -> Void,
+    downloadForPublication: @escaping (CatalogPublication) -> DownloadItem?
+  ) {
+    self.feed = feed
+    self.searchQuery = searchQuery
+    self.onLinkSelected = onLinkSelected
+    self.onLoadCover = onLoadCover
+    self.onDownload = onDownload
+    self.downloadForPublication = downloadForPublication
+  }
+
+  private var filteredFeed: CatalogFeed {
+    CatalogFeedSearch.shared.filter(
+      feed: feed,
+      searchQuery: searchQuery
+    )
+  }
+
+  private var hasEntries: Bool {
+    !filteredFeed.navigation.isEmpty
+      || !filteredFeed.groups.isEmpty
+      || !filteredFeed.publications.isEmpty
+  }
+
   var body: some View {
     LazyVStack(alignment: .leading, spacing: 20) {
-      Text(feed.title)
+      Text(filteredFeed.title)
         .font(.title2)
         .fontWeight(.semibold)
 
-      if !feed.navigation.isEmpty {
+      if !filteredFeed.navigation.isEmpty {
         LazyVStack(alignment: .leading, spacing: 8) {
           Text(
             Utils.shared.localizedString(
@@ -41,7 +71,7 @@ struct CatalogFeedContent: View {
           )
           .font(.headline)
 
-          ForEach(Array(feed.navigation.enumerated()), id: \.offset) { _, link in
+          ForEach(Array(filteredFeed.navigation.enumerated()), id: \.offset) { _, link in
             CatalogNavigationRow(link: link) {
               onLinkSelected(link)
             }
@@ -49,7 +79,7 @@ struct CatalogFeedContent: View {
         }
       }
 
-      ForEach(Array(feed.groups.enumerated()), id: \.offset) { _, group in
+      ForEach(Array(filteredFeed.groups.enumerated()), id: \.offset) { _, group in
         LazyVStack(alignment: .leading, spacing: 8) {
           Text(group.title)
             .font(.headline)
@@ -71,7 +101,7 @@ struct CatalogFeedContent: View {
         }
       }
 
-      if !feed.publications.isEmpty {
+      if !filteredFeed.publications.isEmpty {
         LazyVStack(alignment: .leading, spacing: 8) {
           Text(
             Utils.shared.localizedString(
@@ -80,7 +110,7 @@ struct CatalogFeedContent: View {
           )
           .font(.headline)
 
-          ForEach(Array(feed.publications.enumerated()), id: \.offset) { _, publication in
+          ForEach(Array(filteredFeed.publications.enumerated()), id: \.offset) { _, publication in
             CatalogPublicationCard(
               publication: publication,
               download: downloadForPublication(publication),
@@ -91,10 +121,12 @@ struct CatalogFeedContent: View {
         }
       }
 
-      if feed.navigation.isEmpty && feed.groups.isEmpty && feed.publications.isEmpty {
+      if !hasEntries {
         Text(
           Utils.shared.localizedString(
-            stringRes: MR.strings().catalog_no_browseable_entries
+            stringRes: searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+              ? MR.strings().catalog_no_browseable_entries
+              : MR.strings().discover_search_no_results
           )
         )
         .foregroundStyle(.secondary)

@@ -3,9 +3,9 @@
  * Copyright (C) 2026, The ComiXed Project
  *
  * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * it under the terms of the GNU General Public License
+ * as published by the Free Software Foundation, either version 3
+ * of the License, or (at your option) any later version.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -30,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,11 +40,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,6 +70,7 @@ import org.comixedproject.variant.resources.discover_go_back
 import org.comixedproject.variant.resources.discover_no_catalogs
 import org.comixedproject.variant.resources.discover_refresh_catalog
 import org.comixedproject.variant.resources.discover_retry
+import org.comixedproject.variant.resources.discover_search_placeholder
 import org.comixedproject.variant.resources.discover_title
 import org.comixedproject.variant.resources.discover_view_downloads
 import org.comixedproject.variant.viewmodel.CatalogBrowsingState
@@ -89,6 +93,8 @@ fun DiscoverContent(
   modifier: Modifier = Modifier,
 ) {
   var catalogMenuExpanded by remember { mutableStateOf(false) }
+  var searchQueries by rememberSaveable { mutableStateOf(emptyMap<String, String>()) }
+
   val error = state.error
   val feed = state.feed
   val catalogId = selectedConnection?.configuration?.id
@@ -264,12 +270,25 @@ fun DiscoverContent(
 
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
+        val searchKey = "$catalogId|${state.currentUrl ?: feed.href}"
+        val searchQuery = searchQueries[searchKey].orEmpty()
+
+        OutlinedTextField(
+          value = searchQuery,
+          onValueChange = { searchQueries = searchQueries + (searchKey to it) },
+          modifier = Modifier.fillMaxWidth(),
+          placeholder = { Text(stringResource(MR.strings.discover_search_placeholder)) },
+          leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+          singleLine = true,
+        )
+
         Column(
           modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
           verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
           CatalogFeedContent(
             feed = feed,
+            searchQuery = searchQuery,
             onLinkSelected = onLinkSelected,
             onDownload = onDownload,
             downloadForPublication = downloadForPublication,
