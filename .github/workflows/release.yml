@@ -3,9 +3,7 @@ name: Build and Release
 on:
   schedule:
     - cron: '17 7 * * *'
-
   workflow_dispatch:
-
   push:
     branches:
       - 'release/**'
@@ -322,7 +320,26 @@ jobs:
 
     runs-on: ubuntu-latest
 
+
     steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Fetch tags
+        run: git fetch --force --tags origin
+
+      - name: Generate cumulative changelog
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ needs.determine.outputs.version }}
+        run: |
+          node .github/scripts/cumulative-release-notes.cjs \
+            "$RELEASE_VERSION" \
+            "$GITHUB_SHA" \
+            > CHANGELOG.md
+
       - name: Download build artifacts
         uses: actions/download-artifact@v8
         with:
@@ -335,8 +352,9 @@ jobs:
           tag_name: v${{ needs.determine.outputs.version }}
           target_commitish: ${{ github.sha }}
           name: Variant ${{ needs.determine.outputs.version }}
-          generate_release_notes: true
+          body_path: CHANGELOG.md
           prerelease: ${{ needs.determine.outputs.prerelease == 'true' }}
           files: release-assets/*
           fail_on_unmatched_files: true
           token: ${{ secrets.GITHUB_TOKEN }}
+
