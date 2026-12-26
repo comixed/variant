@@ -1,37 +1,29 @@
-name: Build and Release
+name: Nightly Build
 
 on:
   schedule:
     - cron: '17 7 * * *'
   workflow_dispatch:
-  push:
-    branches:
-      - 'release/**'
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: nightly-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   determine:
-    name: Determine Release Version
+    name: Determine Nightly Version
     runs-on: ubuntu-latest
 
-    if: >-
-      github.ref == 'refs/heads/main' ||
-      startsWith(github.ref, 'refs/heads/release/')
+    if: github.ref == 'refs/heads/main'
 
     outputs:
       release: ${{ steps.version.outputs.release }}
-      needs_pr: ${{ steps.version.outputs.needs_pr }}
       version: ${{ steps.version.outputs.version }}
       base_version: ${{ steps.version.outputs.base_version }}
       build_number: ${{ steps.version.outputs.build_number }}
-      android_version_code: ${{ steps.version.outputs.android_version_code }}
       prerelease: ${{ steps.version.outputs.prerelease }}
 
     steps:
@@ -47,107 +39,31 @@ jobs:
         id: version
         shell: bash
         run: |
-          if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
-            bash .github/scripts/determine-version.sh nightly
-          else
-            bash .github/scripts/determine-version.sh stable
-          fi
-
-  version-pr:
-    name: Create Stable Version PR
-    needs: determine
-
-    if: >-
-      needs.determine.outputs.release == 'true' &&
-      needs.determine.outputs.needs_pr == 'true'
-
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Check out release branch
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Update project versions
-        shell: bash
-        env:
-          BUILD_VERSION: ${{ needs.determine.outputs.version }}
-        run: |
-          python3 - "$BUILD_VERSION" <<'PY'
-          import re
-          import sys
-          from pathlib import Path
-
-          version = sys.argv[1]
-
-          gradle_properties = Path("gradle.properties")
-          lines = gradle_properties.read_text().splitlines()
-
-          updated = False
-          new_lines = []
-
-          for line in lines:
-              if re.match(r"^\s*buildVersion\s*=", line):
-                  if not updated:
-                      new_lines.append(f"buildVersion={version}")
-                      updated = True
-              else:
-                  new_lines.append(line)
-
-          if not updated:
-              new_lines.append(f"buildVersion={version}")
-
-          gradle_properties.write_text("\n".join(new_lines) + "\n")
-
-          project_file = Path(
-              "iosVariant/Variant.xcodeproj/project.pbxproj"
-          )
-
-          content = project_file.read_text()
-
-          content, count = re.subn(
-              r"(MARKETING_VERSION\s*=\s*)[^;]+(;)",
-              lambda match: f"{match.group(1)}{version}{match.group(2)}",
-              content
-          )
-
-          if count == 0:
-              raise SystemExit(
-                  "No MARKETING_VERSION entries found in project.pbxproj"
-              )
-
-          project_file.write_text(content)
-          print(f"Updated project versions to {version}")
-          PY
-
-      - name: Create version-bump PR
-        uses: peter-evans/create-pull-request@v8
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          base: ${{ github.ref_name }}
-          branch: automation/release-version-${{ needs.determine.outputs.version }}
-          delete-branch: true
-          commit-message: "chore(release): prepare ${{ needs.determine.outputs.version }}"
-          title: "chore(release): prepare ${{ needs.determine.outputs.version }}"
-          body: |
-            This PR updates the Variant project version for the next stable release.
-
-            The release will be published after this PR is merged.
+          bash .github/scripts/determine-version.sh nightly
 
   android:
     name: Build Android APK
     needs: determine
 
-    if: >-
-      needs.determine.outputs.release == 'true' &&
-      needs.determine.outputs.needs_pr == 'false'
+    if: needs.determine.outputs.release == 'true'
 
     runs-on: ubuntu-latest
 
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+
+      - name: Fetch Android build reservations
+        run: git fetch --force --tags origin
+
+      - name: Reserve Android build number
+        id: android-build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILD_VERSION: ${{ needs.determine.outputs.base_version }}
+        run: |
+          bash .github/scripts/reserve-android-build-number.sh "$BUILD_VERSION"
 
       - name: Set up Java
         uses: actions/setup-java@v6
@@ -187,6 +103,7 @@ jobs:
         shell: bash
         env:
           BUILD_VERSION: ${{ needs.determine.outputs.version }}
+          ANDROID_VERSION_CODE: ${{ steps.android-build.outputs.android_version_code }}
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/variant-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -199,7 +116,7 @@ jobs:
           ./gradlew \
             --no-daemon \
             -PbuildVersion="$BUILD_VERSION" \
-            -PandroidVersionCode="${{ needs.determine.outputs.android_version_code }}" \
+            -PandroidVersionCode="$ANDROID_VERSION_CODE" \
             :androidVariant:testDebugUnitTest \
             :androidVariant:assembleRelease
 
@@ -232,15 +149,25 @@ jobs:
     name: Build iOS Simulator App
     needs: determine
 
-    if: >-
-      needs.determine.outputs.release == 'true' &&
-      needs.determine.outputs.needs_pr == 'false'
+    if: needs.determine.outputs.release == 'true'
 
     runs-on: xcode-27
 
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+
+      - name: Fetch iOS build reservations
+        run: git fetch --force --tags origin
+
+      - name: Reserve iOS build number
+        id: ios-build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILD_VERSION: ${{ needs.determine.outputs.base_version }}
+        run: |
+          bash .github/scripts/reserve-ios-build-number.sh "$BUILD_VERSION"
 
       - name: Select Xcode 27.2
         shell: bash
@@ -268,7 +195,7 @@ jobs:
         shell: bash
         env:
           BASE_VERSION: ${{ needs.determine.outputs.base_version }}
-          BUILD_NUMBER: ${{ needs.determine.outputs.build_number }}
+          BUILD_NUMBER: ${{ steps.ios-build.outputs.ios_build_number }}
         run: |
           xcodebuild \
             -project iosVariant/Variant.xcodeproj \
@@ -308,18 +235,15 @@ jobs:
           if-no-files-found: error
 
   publish:
-    name: Publish GitHub Release
+    name: Publish Nightly GitHub Release
     needs:
       - determine
       - android
       - ios
 
-    if: >-
-      needs.determine.outputs.release == 'true' &&
-      needs.determine.outputs.needs_pr == 'false'
+    if: needs.determine.outputs.release == 'true'
 
     runs-on: ubuntu-latest
-
 
     steps:
       - name: Check out source
@@ -353,8 +277,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Variant ${{ needs.determine.outputs.version }}
           body_path: CHANGELOG.md
-          prerelease: ${{ needs.determine.outputs.prerelease == 'true' }}
+          prerelease: true
           files: release-assets/*
           fail_on_unmatched_files: true
           token: ${{ secrets.GITHUB_TOKEN }}
-

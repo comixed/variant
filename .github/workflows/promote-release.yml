@@ -1,0 +1,532 @@
+name: Promote Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_candidate:
+        description: Release candidate tag to promote (for example, v1.0.0-rc.1)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: promote-release
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate Release Candidate
+    runs-on: ubuntu-latest
+
+    outputs:
+      version: ${{ steps.candidate.outputs.version }}
+      major: ${{ steps.candidate.outputs.major }}
+      branch: ${{ steps.candidate.outputs.branch }}
+      sha: ${{ steps.candidate.outputs.sha }}
+      android_version_code: ${{ steps.candidate.outputs.android_version_code }}
+      already_published: ${{ steps.candidate.outputs.already_published }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Fetch tags and branches
+        run: |
+          git fetch --force --tags origin
+          git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+
+      - name: Validate selected candidate
+        id: candidate
+        env:
+          RC_TAG: ${{ inputs.release_candidate }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ ! "$RC_TAG" =~ ^v([1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-rc\.([1-9][0-9]*)$ ]]; then
+            echo "::error::Invalid release candidate tag: $RC_TAG"
+            exit 1
+          fi
+
+          MAJOR="${BASH_REMATCH[1]}"
+          MINOR="${BASH_REMATCH[2]}"
+          PATCH="${BASH_REMATCH[3]}"
+          RC_NUMBER="${BASH_REMATCH[4]}"
+
+          # Bound component lengths before using Bash arithmetic.
+          if (( ${#MAJOR} > 2 || ${#MINOR} > 2 || ${#PATCH} > 2 || ${#RC_NUMBER} > 4 )); then
+            echo "::error::Release candidate version components are out of range."
+            exit 1
+          fi
+
+          if (( MAJOR > 20 || MINOR > 99 || PATCH > 99 )); then
+            echo "::error::Version components exceed the Android versionCode scheme."
+            exit 1
+          fi
+
+          if (( RC_NUMBER > 9998 )); then
+            echo "::error::Release candidate sequence must be between 1 and 9998."
+            exit 1
+          fi
+
+          VERSION="${MAJOR}.${MINOR}.${PATCH}"
+          BRANCH="release/v${MAJOR}"
+          STABLE_TAG="v${VERSION}"
+          ALREADY_PUBLISHED=false
+
+          if ! git rev-parse -q --verify "refs/tags/${RC_TAG}" >/dev/null; then
+            echo "::error::Release candidate tag ${RC_TAG} does not exist."
+            exit 1
+          fi
+
+          if ! gh release view "$RC_TAG" >/dev/null 2>&1; then
+            echo "::error::GitHub release ${RC_TAG} does not exist."
+            exit 1
+          fi
+
+          IS_PRERELEASE=$(
+            gh release view "$RC_TAG" --json isPrerelease --jq '.isPrerelease'
+          )
+
+          if [[ "$IS_PRERELEASE" != "true" ]]; then
+            echo "::error::Release ${RC_TAG} is not marked as a prerelease."
+            exit 1
+          fi
+
+          SHA="$(git rev-list -n 1 "$RC_TAG")"
+
+          # Allow recovery only when the existing stable release is
+          # already published from this exact candidate commit.
+          if git rev-parse -q --verify "refs/tags/${STABLE_TAG}" >/dev/null; then
+            STABLE_SHA="$(git rev-list -n 1 "$STABLE_TAG")"
+
+            if [[ "$STABLE_SHA" != "$SHA" ]]; then
+              echo "::error::Stable tag ${STABLE_TAG} points to ${STABLE_SHA}, not candidate commit ${SHA}."
+              exit 1
+            fi
+
+            if ! gh release view "$STABLE_TAG" >/dev/null 2>&1; then
+              echo "::error::Stable tag ${STABLE_TAG} exists, but its GitHub release is missing."
+              exit 1
+            fi
+
+            STABLE_IS_PRERELEASE=$(
+              gh release view "$STABLE_TAG" --json isPrerelease --jq '.isPrerelease'
+            )
+
+            if [[ "$STABLE_IS_PRERELEASE" != "false" ]]; then
+              echo "::error::Stable release ${STABLE_TAG} is unexpectedly marked as a prerelease."
+              exit 1
+            fi
+
+            STABLE_ASSETS="$(gh release view "$STABLE_TAG" --json assets)"
+
+            if ! jq -e \
+              --arg android "Variant-android-${VERSION}.apk" \
+              --arg ios "Variant-ios-simulator-${VERSION}.zip" \
+              '
+                [.assets[] | select(.size > 0) | .name] as $names |
+                ($names | index($android)) != null and
+                ($names | index($ios)) != null
+              ' <<< "$STABLE_ASSETS" >/dev/null; then
+              echo "::error::Stable release ${STABLE_TAG} is missing one or more expected platform assets."
+              exit 1
+            fi
+
+            ALREADY_PUBLISHED=true
+
+            echo "Stable release ${STABLE_TAG} already exists at the selected candidate commit."
+            echo "Promotion will skip builds and publication and retry the version-bump PR."
+          fi
+
+          if ! git show-ref --verify --quiet "refs/remotes/origin/${BRANCH}"; then
+            echo "::error::Release branch ${BRANCH} does not exist."
+            exit 1
+          fi
+
+          if ! git merge-base --is-ancestor "$SHA" "origin/${BRANCH}"; then
+            echo "::error::Candidate ${RC_TAG} is not on ${BRANCH}."
+            exit 1
+          fi
+
+          ANDROID_VERSION_CODE=$(( \
+            MAJOR * 100000000 + \
+            MINOR * 1000000 + \
+            PATCH * 10000 + \
+            9999 \
+          ))
+
+          if (( ANDROID_VERSION_CODE > 2100000000 )); then
+            echo "::error::Android versionCode exceeds Android's maximum."
+            exit 1
+          fi
+
+          {
+            echo "version=${VERSION}"
+            echo "major=${MAJOR}"
+            echo "branch=${BRANCH}"
+            echo "sha=${SHA}"
+            echo "android_version_code=${ANDROID_VERSION_CODE}"
+            echo "already_published=${ALREADY_PUBLISHED}"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Validated release candidate: ${RC_TAG}"
+          echo "Stable version: ${VERSION}"
+          echo "Release branch: ${BRANCH}"
+          echo "Candidate commit: ${SHA}"
+          echo "Android version code: ${ANDROID_VERSION_CODE}"
+          echo "Already published: ${ALREADY_PUBLISHED}"
+
+  android:
+    name: Build Stable Android APK
+    needs: validate
+    if: needs.validate.outputs.already_published != 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out candidate commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.validate.outputs.sha }}
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platforms;android-37.0'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Decode Android signing keystore
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          : "${ANDROID_KEYSTORE_BASE64:?Missing ANDROID_KEYSTORE_BASE64 secret}"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/variant-release.jks"
+
+      - name: Build Android APK
+        shell: bash
+        env:
+          BUILD_VERSION: ${{ needs.validate.outputs.version }}
+          ANDROID_VERSION_CODE: ${{ needs.validate.outputs.android_version_code }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/variant-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          : "${ANDROID_KEYSTORE_PASSWORD:?Missing ANDROID_KEYSTORE_PASSWORD secret}"
+          : "${ANDROID_KEY_ALIAS:?Missing ANDROID_KEY_ALIAS secret}"
+          : "${ANDROID_KEY_PASSWORD:?Missing ANDROID_KEY_PASSWORD secret}"
+
+          ./gradlew \
+            --no-daemon \
+            -PbuildVersion="$BUILD_VERSION" \
+            -PandroidVersionCode="$ANDROID_VERSION_CODE" \
+            :androidVariant:testDebugUnitTest \
+            :androidVariant:assembleRelease
+
+      - name: Prepare Android release asset
+        shell: bash
+        env:
+          BUILD_VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          apk=$(find androidVariant/build/outputs/apk/release \
+            -maxdepth 1 -name '*.apk' -print -quit)
+
+          if [[ -z "$apk" ]]; then
+            echo "Android APK was not produced"
+            exit 1
+          fi
+
+          mkdir -p "$RUNNER_TEMP/release-assets"
+
+          cp "$apk" \
+            "$RUNNER_TEMP/release-assets/Variant-android-${BUILD_VERSION}.apk"
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-apk
+          path: ${{ runner.temp }}/release-assets/*
+          if-no-files-found: error
+
+  ios:
+    name: Build Stable iOS Simulator App
+    needs: validate
+    if: needs.validate.outputs.already_published != 'true'
+    runs-on: xcode-27
+
+    steps:
+      - name: Check out candidate commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.validate.outputs.sha }}
+
+      - name: Fetch iOS build reservations
+        run: git fetch --force --tags origin
+
+      - name: Reserve iOS build number
+        id: ios-build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_VERSION: ${{ needs.validate.outputs.version }}
+          CANDIDATE_SHA: ${{ needs.validate.outputs.sha }}
+        run: |
+          bash .github/scripts/reserve-ios-build-number.sh \
+            "$BASE_VERSION" \
+            "$CANDIDATE_SHA"
+
+      - name: Select Xcode 27.2
+        shell: bash
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Run shared iOS Simulator tests
+        shell: bash
+        run: |
+          ./gradlew --no-daemon :shared:iosSimulatorArm64Test
+
+      - name: Build iOS Simulator App
+        shell: bash
+        env:
+          BASE_VERSION: ${{ needs.validate.outputs.version }}
+          BUILD_NUMBER: ${{ steps.ios-build.outputs.ios_build_number }}
+        run: |
+          xcodebuild \
+            -project iosVariant/Variant.xcodeproj \
+            -scheme Variant \
+            -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/variant-ios-build" \
+            MARKETING_VERSION="$BASE_VERSION" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            ARCHS=arm64 \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package iOS Simulator App
+        shell: bash
+        env:
+          BUILD_VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          app="$RUNNER_TEMP/variant-ios-build/Build/Products/Debug-iphonesimulator/Variant.app"
+
+          if [[ ! -d "$app" ]]; then
+            echo "iOS Simulator app was not produced: $app"
+            exit 1
+          fi
+
+          mkdir -p "$RUNNER_TEMP/release-assets"
+
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$app" \
+            "$RUNNER_TEMP/release-assets/Variant-ios-simulator-${BUILD_VERSION}.zip"
+
+      - name: Upload iOS Simulator App
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-simulator-app
+          path: ${{ runner.temp }}/release-assets/*
+          if-no-files-found: error
+
+  publish:
+    name: Publish Stable GitHub Release
+    needs:
+      - validate
+      - android
+      - ios
+    if: >-
+      always() &&
+      needs.validate.result == 'success' &&
+      needs.validate.outputs.already_published != 'true' &&
+      needs.android.result == 'success' &&
+      needs.ios.result == 'success'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out candidate commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.validate.outputs.sha }}
+          fetch-depth: 0
+
+      - name: Fetch tags
+        run: git fetch --force --tags origin
+
+      - name: Generate cumulative changelog
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ needs.validate.outputs.version }}
+          RELEASE_SHA: ${{ needs.validate.outputs.sha }}
+        run: |
+          node .github/scripts/cumulative-release-notes.cjs \
+            "$RELEASE_VERSION" \
+            "$RELEASE_SHA" \
+            > CHANGELOG.md
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create stable GitHub Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: v${{ needs.validate.outputs.version }}
+          target_commitish: ${{ needs.validate.outputs.sha }}
+          name: Variant ${{ needs.validate.outputs.version }}
+          body_path: CHANGELOG.md
+          prerelease: false
+          files: release-assets/*
+          fail_on_unmatched_files: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+  version-bump:
+    name: Create Stable Version PR
+    needs:
+      - validate
+      - android
+      - ios
+      - publish
+    if: >-
+      always() &&
+      needs.validate.result == 'success' &&
+      (
+        needs.validate.outputs.already_published == 'true' ||
+        (
+          needs.android.result == 'success' &&
+          needs.ios.result == 'success' &&
+          needs.publish.result == 'success'
+        )
+      )
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out release branch
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.validate.outputs.branch }}
+          fetch-depth: 0
+
+      - name: Update project versions
+        shell: bash
+        env:
+          BUILD_VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          python3 - "$BUILD_VERSION" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          version = sys.argv[1]
+          promoted_version = tuple(map(int, version.split(".")))
+
+          gradle_properties = Path("gradle.properties")
+          lines = gradle_properties.read_text().splitlines()
+
+          version_pattern = re.compile(
+              r"^\s*buildVersion\s*=\s*(\d+\.\d+\.\d+)(?:[-+].*)?$"
+          )
+
+          current_versions = [
+              match.group(1)
+              for line in lines
+              if (match := version_pattern.match(line))
+          ]
+
+          if len(current_versions) != 1:
+              raise SystemExit(
+                  "Expected exactly one buildVersion property in gradle.properties."
+              )
+
+          current_version = current_versions[0]
+          current_version_tuple = tuple(map(int, current_version.split(".")))
+
+          if current_version_tuple > promoted_version:
+              raise SystemExit(
+                  f"Release branch version {current_version} is newer than "
+                  f"promoted version {version}."
+              )
+
+          updated_lines = []
+          replaced = False
+
+          for line in lines:
+              if version_pattern.match(line):
+                  updated_lines.append(f"buildVersion={version}")
+                  replaced = True
+              else:
+                  updated_lines.append(line)
+
+          if not replaced:
+              raise SystemExit("Could not update buildVersion.")
+
+          gradle_properties.write_text("\n".join(updated_lines) + "\n")
+
+          project_file = Path(
+              "iosVariant/Variant.xcodeproj/project.pbxproj"
+          )
+          project_text = project_file.read_text()
+
+          marketing_version_pattern = re.compile(
+              r"(MARKETING_VERSION\s*=\s*)[0-9]+\.[0-9]+\.[0-9]+;"
+          )
+
+          updated_project_text, replacements = (
+              marketing_version_pattern.subn(
+                  rf"\g<1>{version};",
+                  project_text,
+              )
+          )
+
+          if replacements == 0:
+              raise SystemExit("Could not update iOS MARKETING_VERSION.")
+
+          project_file.write_text(updated_project_text)
+          PY
+
+      - name: Create version-bump pull request
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          base: ${{ needs.validate.outputs.branch }}
+          branch: automation/release-version-${{ needs.validate.outputs.version }}
+          delete-branch: true
+          commit-message: "chore(release): prepare ${{ needs.validate.outputs.version }}"
+          title: "chore(release): prepare ${{ needs.validate.outputs.version }}"
+          body: |
+            This PR updates the Variant project version following the stable release of ${{ needs.validate.outputs.version }}.
+
+            It updates:
+            - The Gradle buildVersion property.
+            - The iOS MARKETING_VERSION.
+
+            These changes prepare the release branch for subsequent development.
+          add-paths: |
+            gradle.properties
+            iosVariant/Variant.xcodeproj/project.pbxproj
