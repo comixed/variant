@@ -104,9 +104,9 @@ jobs:
 
       - name: Boot iPad Simulator
         run: |
-          SIMULATOR_ID=$(xcrun simctl list devices available --json | jq -r '.devices[][] | select(.name == "iPad mini (A17 Pro)") | .udid' | head -n 1)
+          SIMULATOR_ID=$(xcrun simctl list devices available --json | jq -r '.devices[][] | select(.name == "iPad mini (A20 Pro)") | .udid' | head -n 1)
           if [ -z "$SIMULATOR_ID" ]; then
-            echo "No available iPad mini (A17 Pro) simulator found"
+            echo "No available iPad mini (A20 Pro) simulator found"
             exit 1
           fi
           xcrun simctl boot "$SIMULATOR_ID"
