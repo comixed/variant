@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sort
@@ -55,6 +57,9 @@ import org.comixedproject.variant.resources.library_group_series
 import org.comixedproject.variant.resources.library_group_ungrouped
 import org.comixedproject.variant.resources.library_search_accessibility
 import org.comixedproject.variant.resources.library_search_placeholder
+import org.comixedproject.variant.resources.library_selection_cancel
+import org.comixedproject.variant.resources.library_selection_count
+import org.comixedproject.variant.resources.library_selection_delete
 import org.comixedproject.variant.resources.library_switch_to_grid
 import org.comixedproject.variant.resources.library_switch_to_list
 import org.comixedproject.variant.resources.library_title
@@ -67,73 +72,102 @@ fun LibraryToolbar(
   onGridLayoutChange: () -> Unit,
   searchQuery: String,
   onSearchQueryChange: (String) -> Unit,
+  selectedCount: Int? = null,
+  onCancelSelection: () -> Unit = {},
+  onDeleteSelected: () -> Unit = {},
 ) {
   var groupingMenuExpanded by remember { mutableStateOf(false) }
 
-  Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-    Text(
-      text = stringResource(MR.strings.library_title),
-      style = MaterialTheme.typography.headlineMedium,
-    )
-    Spacer(modifier = Modifier.weight(1f))
-    IconButton(onClick = onGridLayoutChange) {
-      Icon(
-        imageVector = if (gridLayout) Icons.Outlined.ViewList else Icons.Outlined.GridView,
-        contentDescription =
-          stringResource(
-            if (gridLayout) MR.strings.library_switch_to_list else MR.strings.library_switch_to_grid
-          ),
-      )
-    }
-  }
-
-  Row(
-    modifier = Modifier.fillMaxWidth(),
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-    verticalAlignment = Alignment.CenterVertically,
-  ) {
-    OutlinedTextField(
-      value = searchQuery,
-      onValueChange = onSearchQueryChange,
-      modifier = Modifier.weight(1f),
-      singleLine = true,
-      placeholder = { Text(stringResource(MR.strings.library_search_placeholder)) },
-      leadingIcon = {
+  if (selectedCount != null) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+      IconButton(onClick = onCancelSelection) {
         Icon(
-          Icons.Outlined.Search,
-          contentDescription = stringResource(MR.strings.library_search_accessibility),
+          imageVector = Icons.Outlined.Close,
+          contentDescription = stringResource(MR.strings.library_selection_cancel),
         )
-      },
-    )
-
-    Box {
-      IconButton(onClick = { groupingMenuExpanded = true }) {
-        Icon(Icons.Outlined.Sort, contentDescription = stringResource(MR.strings.library_group))
       }
 
-      DropdownMenu(
-        expanded = groupingMenuExpanded,
-        onDismissRequest = { groupingMenuExpanded = false },
-      ) {
-        LibraryGrouping.entries.forEach { option ->
-          DropdownMenuItem(
-            text = {
-              Text(
-                stringResource(
-                  when (option) {
-                    LibraryGrouping.PUBLISHER -> MR.strings.library_group_publisher
-                    LibraryGrouping.SERIES -> MR.strings.library_group_series
-                    LibraryGrouping.COVER_YEAR -> MR.strings.library_group_cover_year
-                    LibraryGrouping.UNGROUPED -> MR.strings.library_group_ungrouped
-                  }
-                )
-              )
-            },
-            onClick = {
-              onGroupingChange(option)
-              groupingMenuExpanded = false
-            },
+      Text(
+        text = stringResource(MR.strings.library_selection_count, selectedCount),
+        style = MaterialTheme.typography.titleLarge,
+      )
+
+      Spacer(modifier = Modifier.weight(1f))
+
+      IconButton(onClick = onDeleteSelected) {
+        Icon(
+          imageVector = Icons.Outlined.Delete,
+          contentDescription = stringResource(MR.strings.library_selection_delete),
+        )
+      }
+    }
+  } else {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+      Text(
+        text = stringResource(MR.strings.library_title),
+        style = MaterialTheme.typography.headlineMedium,
+      )
+      Spacer(modifier = Modifier.weight(1f))
+      IconButton(onClick = onGridLayoutChange) {
+        Icon(
+          imageVector = if (gridLayout) Icons.Outlined.ViewList else Icons.Outlined.GridView,
+          contentDescription =
+            stringResource(
+              if (gridLayout) MR.strings.library_switch_to_list
+              else MR.strings.library_switch_to_grid
+            ),
+        )
+      }
+    }
+
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(8.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      OutlinedTextField(
+        value = searchQuery,
+        onValueChange = onSearchQueryChange,
+        modifier = Modifier.weight(1f),
+        singleLine = true,
+        placeholder = { Text(stringResource(MR.strings.library_search_placeholder)) },
+        leadingIcon = {
+          Icon(
+            Icons.Outlined.Search,
+            contentDescription = stringResource(MR.strings.library_search_accessibility),
           )
+        },
+      )
+
+      Box {
+        IconButton(onClick = { groupingMenuExpanded = true }) {
+          Icon(Icons.Outlined.Sort, contentDescription = stringResource(MR.strings.library_group))
+        }
+
+        DropdownMenu(
+          expanded = groupingMenuExpanded,
+          onDismissRequest = { groupingMenuExpanded = false },
+        ) {
+          LibraryGrouping.entries.forEach { option ->
+            DropdownMenuItem(
+              text = {
+                Text(
+                  stringResource(
+                    when (option) {
+                      LibraryGrouping.PUBLISHER -> MR.strings.library_group_publisher
+                      LibraryGrouping.SERIES -> MR.strings.library_group_series
+                      LibraryGrouping.COVER_YEAR -> MR.strings.library_group_cover_year
+                      LibraryGrouping.UNGROUPED -> MR.strings.library_group_ungrouped
+                    }
+                  )
+                )
+              },
+              onClick = {
+                onGroupingChange(option)
+                groupingMenuExpanded = false
+              },
+            )
+          }
         }
       }
     }

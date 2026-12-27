@@ -18,12 +18,15 @@
 
 package org.comixedproject.variant.android.view.comics
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,9 +40,30 @@ import org.comixedproject.variant.model.library.ComicBook
 import org.comixedproject.variant.resources.MR
 import org.comixedproject.variant.resources.comic_issue_number
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ComicGridItem(comic: ComicBook, onClick: () -> Unit = {}) {
-  Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+fun ComicGridItem(
+  comic: ComicBook,
+  onClick: () -> Unit = {},
+  onLongClick: () -> Unit = {},
+  selected: Boolean = false,
+) {
+  Card(
+    modifier =
+      Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
+    colors =
+      CardDefaults.cardColors(
+        containerColor =
+          if (selected) MaterialTheme.colorScheme.secondaryContainer
+          else MaterialTheme.colorScheme.surface
+      ),
+    border =
+      if (selected) {
+        androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+      } else {
+        null
+      },
+  ) {
     Column(
       modifier = Modifier.fillMaxWidth().padding(12.dp),
       verticalArrangement = Arrangement.spacedBy(8.dp),

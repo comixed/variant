@@ -18,6 +18,9 @@
 
 package org.comixedproject.variant.android.view.comics
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,8 +43,14 @@ import org.comixedproject.variant.model.library.ComicBook
 import org.comixedproject.variant.resources.MR
 import org.comixedproject.variant.resources.comic_issue_number
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ComicListItem(comic: ComicBook, onClick: () -> Unit = {}) {
+fun ComicListItem(
+  comic: ComicBook,
+  onClick: () -> Unit = {},
+  onLongClick: () -> Unit = {},
+  selected: Boolean = false,
+) {
   val title = comic.metadata.series.ifBlank { comic.metadata.title.ifBlank { comic.filename } }
 
   val issueNumber = comic.metadata.issueNumber
@@ -59,7 +69,17 @@ fun ComicListItem(comic: ComicBook, onClick: () -> Unit = {}) {
       )
       .joinToString(" · ")
 
-  Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+  Card(
+    modifier =
+      Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick),
+    colors =
+      CardDefaults.cardColors(
+        containerColor =
+          if (selected) MaterialTheme.colorScheme.secondaryContainer
+          else MaterialTheme.colorScheme.surface
+      ),
+    border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+  ) {
     Row(
       modifier = Modifier.fillMaxWidth().padding(16.dp),
       horizontalArrangement = Arrangement.spacedBy(16.dp),

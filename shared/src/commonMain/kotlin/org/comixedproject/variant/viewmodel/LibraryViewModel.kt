@@ -58,6 +58,45 @@ class LibraryViewModel(private val libraryStorage: LibraryStorage) : ViewModel()
     viewModelScope.coroutineScope.launch(Dispatchers.Main) { loadLibraryContents() }
   }
 
+  /**
+   * Deletes the selected original archives and refreshes the library.
+   *
+   * @param archivePaths the materialized archive paths identifying the selected comics
+   * @return true when all requested archives were deleted successfully
+   */
+  suspend fun deleteComicArchives(archivePaths: List<String>): Boolean {
+    val paths = archivePaths.distinct()
+    if (paths.isEmpty()) return true
+
+    var deletionError: String? = null
+
+    libraryScanMutex.withLock {
+      _loading.value = true
+      _error.value = null
+
+      try {
+        withContext(Dispatchers.IO) { libraryStorage.deleteComicArchives(paths) }
+      } catch (exception: CancellationException) {
+        throw exception
+      } catch (exception: Exception) {
+        deletionError = exception.message ?: "Unable to delete the selected comics."
+        Log.error(TAG, "Failed to delete selected comics: ${exception.message}")
+      } finally {
+        paths.forEach(ArchiveAPI::invalidateComic)
+        _loading.value = false
+      }
+    }
+
+    loadLibraryContents()
+
+    if (deletionError != null) {
+      _error.value = deletionError
+      return false
+    }
+
+    return true
+  }
+
   private suspend fun loadLibraryContents() {
     libraryScanMutex.withLock {
       _loading.value = true

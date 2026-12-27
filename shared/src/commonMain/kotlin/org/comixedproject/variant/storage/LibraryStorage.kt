@@ -29,5 +29,13 @@ import com.oldguy.common.io.File
 interface LibraryStorage {
   suspend fun listComicArchives(): List<File>
 
+  /**
+   * Deletes the original archives identified by their materialized archive paths.
+   *
+   * Implementations must resolve materialized paths to their original storage documents rather than
+   * deleting only the local cache copies.
+   */
+  suspend fun deleteComicArchives(archivePaths: List<String>)
+
   fun locationDescription(): String?
 }
