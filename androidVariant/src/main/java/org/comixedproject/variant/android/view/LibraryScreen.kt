@@ -45,6 +45,7 @@ fun LibraryScreen(onComicSelected: (ComicBook) -> Unit = {}, modifier: Modifier 
     error = error,
     onRefresh = viewModel::refresh,
     onComicSelected = onComicSelected,
+    onDeleteComics = viewModel::deleteComicArchives,
     modifier = modifier,
   )
 }

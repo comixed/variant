@@ -22,21 +22,33 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.compose.stringResource
+import kotlinx.coroutines.launch
 import org.comixedproject.variant.android.COMIC_BOOK_LIST
 import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.model.library.ComicBook
 import org.comixedproject.variant.model.library.LibraryGroupingRepository
 import org.comixedproject.variant.model.library.LibraryLayoutPreference
+import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.library_delete_cancel
+import org.comixedproject.variant.resources.library_delete_confirm
+import org.comixedproject.variant.resources.library_delete_confirmation_message
+import org.comixedproject.variant.resources.library_delete_confirmation_title
 import org.koin.compose.koinInject
 
 @Composable
@@ -46,9 +58,14 @@ fun LibraryContent(
   error: String?,
   onRefresh: () -> Unit,
   onComicSelected: (ComicBook) -> Unit,
+  onDeleteComics: suspend (List<String>) -> Boolean = { false },
   modifier: Modifier = Modifier,
 ) {
   val groupingRepository: LibraryGroupingRepository = koinInject()
+  val coroutineScope = rememberCoroutineScope()
+  val selectedPaths = remember { mutableStateListOf<String>() }
+  var confirmDelete by remember { mutableStateOf(false) }
+
   var gridLayout by remember {
     mutableStateOf(groupingRepository.getLayout() == LibraryLayoutPreference.GRID)
   }
@@ -73,6 +90,14 @@ fun LibraryContent(
     }
   val groups = remember(filteredComics, grouping) { grouping.group(filteredComics) }
 
+  fun toggleComicSelection(comic: ComicBook) {
+    if (comic.path in selectedPaths) {
+      selectedPaths.remove(comic.path)
+    } else {
+      selectedPaths.add(comic.path)
+    }
+  }
+
   Column(
     modifier = modifier.fillMaxSize().padding(24.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -94,6 +119,9 @@ fun LibraryContent(
       },
       searchQuery = searchQuery,
       onSearchQueryChange = { searchQuery = it },
+      selectedCount = selectedPaths.size.takeIf { it > 0 },
+      onCancelSelection = { selectedPaths.clear() },
+      onDeleteSelected = { confirmDelete = true },
     )
 
     LibraryContentState(
@@ -121,17 +149,68 @@ fun LibraryContent(
           groups = groups,
           expandedGroups = groupExpansion,
           onGroupToggle = onGroupToggle,
-          onComicSelected = onComicSelected,
+          onComicSelected = { comic ->
+            if (selectedPaths.isNotEmpty()) {
+              toggleComicSelection(comic)
+            } else {
+              onComicSelected(comic)
+            }
+          },
+          selectedPaths = selectedPaths.toSet(),
+          onComicLongPressed = { comic ->
+            if (comic.path !in selectedPaths) selectedPaths.add(comic.path)
+          },
         )
       } else {
         LibraryListContent(
           groups = groups,
           expandedGroups = groupExpansion,
           onGroupToggle = onGroupToggle,
-          onComicSelected = onComicSelected,
+          onComicSelected = { comic ->
+            if (selectedPaths.isNotEmpty()) {
+              toggleComicSelection(comic)
+            } else {
+              onComicSelected(comic)
+            }
+          },
+          selectedPaths = selectedPaths.toSet(),
+          onComicLongPressed = { comic ->
+            if (comic.path !in selectedPaths) selectedPaths.add(comic.path)
+          },
         )
       }
     }
+  }
+
+  if (confirmDelete) {
+    AlertDialog(
+      onDismissRequest = { confirmDelete = false },
+      title = { Text(stringResource(MR.strings.library_delete_confirmation_title)) },
+      text = {
+        Text(stringResource(MR.strings.library_delete_confirmation_message, selectedPaths.size))
+      },
+      confirmButton = {
+        TextButton(
+          enabled = !loading,
+          onClick = {
+            confirmDelete = false
+            val paths = selectedPaths.toList()
+            coroutineScope.launch {
+              if (onDeleteComics(paths)) {
+                selectedPaths.clear()
+              }
+            }
+          },
+        ) {
+          Text(stringResource(MR.strings.library_delete_confirm))
+        }
+      },
+      dismissButton = {
+        TextButton(onClick = { confirmDelete = false }) {
+          Text(stringResource(MR.strings.library_delete_cancel))
+        }
+      },
+    )
   }
 }
 

@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.comixedproject.variant.android.COMIC_BOOK_LIST
 import org.comixedproject.variant.android.VariantTheme
+import org.comixedproject.variant.android.view.comics.ComicListItem
 import org.comixedproject.variant.model.library.ComicBook
 import org.comixedproject.variant.model.library.LibraryComicGroup
 import org.comixedproject.variant.model.library.LibraryGrouping
@@ -36,6 +37,8 @@ import org.comixedproject.variant.model.library.LibraryGrouping
 fun LibraryListContent(
   groups: List<LibraryComicGroup>,
   expandedGroups: Map<String, Boolean>,
+  selectedPaths: Set<String>,
+  onComicLongPressed: (ComicBook) -> Unit,
   onGroupToggle: (String, Boolean) -> Unit,
   onComicSelected: (ComicBook) -> Unit,
 ) {
@@ -53,9 +56,12 @@ fun LibraryListContent(
 
       if (expanded) {
         items(group.comics, key = { it.path }) { comic ->
-          org.comixedproject.variant.android.view.comics.ComicListItem(comic) {
-            onComicSelected(comic)
-          }
+          ComicListItem(
+            comic = comic,
+            onClick = { onComicSelected(comic) },
+            onLongClick = { onComicLongPressed(comic) },
+            selected = comic.path in selectedPaths,
+          )
         }
       }
     }
@@ -70,6 +76,8 @@ fun LibraryListContentPreview() {
     LibraryListContent(
       groups = groups,
       expandedGroups = groups.associate { it.title to true },
+      selectedPaths = emptySet(),
+      onComicLongPressed = {},
       onGroupToggle = { _, _ -> },
       onComicSelected = {},
     )
