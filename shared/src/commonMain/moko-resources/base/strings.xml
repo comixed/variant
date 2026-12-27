@@ -31,6 +31,13 @@
     <string name="library_empty_description">Add CBZ files to get started.</string>
     <string name="library_no_search_results_title">No matching comics</string>
     <string name="library_group_other">Other</string>
+    <string name="library_selection_count">%1$d selected</string>
+    <string name="library_selection_cancel">Cancel selection</string>
+    <string name="library_selection_delete">Delete selected comics</string>
+    <string name="library_delete_confirmation_title">Delete comics?</string>
+    <string name="library_delete_confirmation_message">Delete %1$d selected comics from your library? This cannot be undone.</string>
+    <string name="library_delete_confirm">Delete</string>
+    <string name="library_delete_cancel">Cancel</string>
 
     <!-- Discover -->
     <string name="discover_title">Discover</string>

@@ -53,6 +53,50 @@ class AndroidLibraryStorage(private val context: Context, private val settings: 
         .map { ArchiveFile(it.absolutePath) }
     }
 
+  override suspend fun deleteComicArchives(archivePaths: List<String>) =
+    withContext(Dispatchers.IO) {
+      val cacheDirectory = File(context.cacheDir, CACHE_DIRECTORY).canonicalFile
+      val tree = requireSelectedTree()
+
+      val hashes =
+        archivePaths
+          .map { archivePath ->
+            val cachedFile = File(archivePath).canonicalFile
+            require(cachedFile.parentFile == cacheDirectory) {
+              "The selected comic does not belong to the library cache."
+            }
+
+            val hash = cachedFile.name.removeSuffix(".cbz")
+            require(hash.matches(Regex("[0-9a-f]{64}"))) {
+              "The selected comic has an invalid cache identifier."
+            }
+
+            hash
+          }
+          .distinct()
+
+      // Resolve every source document before deleting anything.
+      val documents =
+        hashes.map { hash ->
+          val document =
+            tree.listFiles().firstOrNull { candidate ->
+              candidate.isFile && sha256(candidate.uri.toString()) == hash
+            } ?: error("Unable to find the original comic archive for $hash.")
+
+          hash to document
+        }
+
+      documents.forEach { (hash, document) ->
+        check(document.delete()) {
+          "Unable to delete the original comic archive: ${document.name ?: hash}"
+        }
+
+        // Remove the materialized copy only after the original has been deleted.
+        File(cacheDirectory, "$hash.cbz").delete()
+        File(cacheDirectory, "$hash.meta").delete()
+      }
+    }
+
   override fun createWriter(downloadId: String): DownloadFileWriter {
     validateDownloadId(downloadId)
 

@@ -205,6 +205,96 @@ private final class LibraryStore: ObservableObject {
       errorMessage = error.localizedDescription
     }
   }
+
+  func deleteComics(paths: Set<String>) async throws {
+    guard !paths.isEmpty else { return }
+
+    let fileManager = FileManager.default
+    let urls = try fileManager.contentsOfDirectory(
+      at: directory,
+      includingPropertiesForKeys: [.isUbiquitousItemKey],
+      options: [.skipsHiddenFiles]
+    )
+    .filter { $0.pathExtension.lowercased() == "cbz" }
+
+    // Resolve every ComicBook.path to its original archive before deleting.
+    // For iCloud files, ComicBook.path points to the materialized cache copy.
+    var sourceURLs: [URL] = []
+
+    for path in paths {
+      let sourceURL = urls.first { url in
+        if url.standardizedFileURL.path == path {
+          return true
+        }
+
+        let cacheKey = SHA256.hash(
+          data: Data(url.standardizedFileURL.absoluteString.utf8)
+        )
+        .map { String(format: "%02x", $0) }
+        .joined()
+
+        return URL(fileURLWithPath: path)
+          .deletingPathExtension()
+          .lastPathComponent == cacheKey
+      }
+
+      guard let sourceURL else {
+        throw CocoaError(.fileNoSuchFile)
+      }
+
+      sourceURLs.append(sourceURL)
+    }
+
+    for sourceURL in sourceURLs {
+      let coordinator = NSFileCoordinator(filePresenter: nil)
+      var coordinationError: NSError?
+      var deletionError: Error?
+
+      coordinator.coordinate(
+        writingItemAt: sourceURL,
+        options: .forDeleting,
+        error: &coordinationError
+      ) { coordinatedURL in
+        do {
+          try fileManager.removeItem(at: coordinatedURL)
+        } catch {
+          deletionError = error
+        }
+      }
+
+      if let coordinationError {
+        throw coordinationError
+      }
+
+      if let deletionError {
+        throw deletionError
+      }
+
+      // The original archive has been deleted. It is now safe to remove
+      // the corresponding materialized iCloud cache copy.
+      let cacheKey = SHA256.hash(
+        data: Data(sourceURL.standardizedFileURL.absoluteString.utf8)
+      )
+      .map { String(format: "%02x", $0) }
+      .joined()
+
+      if let cacheDirectory = fileManager.urls(
+        for: .cachesDirectory,
+        in: .userDomainMask
+      ).first?.appendingPathComponent(
+        "VariantLibraryCache",
+        isDirectory: true
+      ) {
+        let cachedURL = cacheDirectory.appendingPathComponent(
+          "\(cacheKey).\(sourceURL.pathExtension)"
+        )
+
+        if fileManager.fileExists(atPath: cachedURL.path) {
+          try? fileManager.removeItem(at: cachedURL)
+        }
+      }
+    }
+  }
 }
 
 struct HomeView: View {
@@ -217,6 +307,9 @@ struct HomeView: View {
   @State private var layout: LibraryLayoutPreference
   @State private var expandedGroups: [String: Bool] = [:]
   @State private var selectedComic: ComicBook?
+  @State private var selectedComicPaths: Set<String> = []
+  @State private var showingDeleteConfirmation = false
+  @State private var libraryDeletionError: String?
 
   private let groupingRepository: LibraryGroupingRepository
 
@@ -278,6 +371,44 @@ struct HomeView: View {
       title: title,
       expanded: expanded
     )
+  }
+
+  private func toggleComicSelection(_ comic: ComicBook) {
+    if selectedComicPaths.contains(comic.path) {
+      selectedComicPaths.remove(comic.path)
+    } else {
+      selectedComicPaths.insert(comic.path)
+    }
+  }
+
+  private func handleComicTap(_ comic: ComicBook) {
+    if selectedComicPaths.isEmpty {
+      selectedComic = comic
+    } else {
+      toggleComicSelection(comic)
+    }
+  }
+
+  private func handleComicLongPress(_ comic: ComicBook) {
+    if selectedComicPaths.isEmpty {
+      selectedComicPaths.insert(comic.path)
+    } else {
+      toggleComicSelection(comic)
+    }
+  }
+
+  private func deleteSelectedComics() {
+    let paths = selectedComicPaths
+
+    Task {
+      do {
+        try await library.deleteComics(paths: paths)
+        await library.refresh()
+        selectedComicPaths.removeAll()
+      } catch {
+        libraryDeletionError = error.localizedDescription
+      }
+    }
   }
 
   var body: some View {
@@ -389,8 +520,25 @@ struct HomeView: View {
                   ForEach(group.comics, id: \.path) { comic in
                     ComicGridCard(comic: comic)
                       .contentShape(Rectangle())
+                      .overlay(alignment: .topTrailing) {
+                        if selectedComicPaths.contains(comic.path) {
+                          Image(systemName: "checkmark.circle.fill")
+                            .font(.title2)
+                            .foregroundStyle(.tint)
+                            .padding(8)
+                        }
+                      }
+                      .overlay {
+                        if selectedComicPaths.contains(comic.path) {
+                          RoundedRectangle(cornerRadius: 12)
+                            .stroke(.tint, lineWidth: 3)
+                        }
+                      }
                       .onTapGesture {
-                        selectedComic = comic
+                        handleComicTap(comic)
+                      }
+                      .onLongPressGesture {
+                        handleComicLongPress(comic)
                       }
                   }
                 }
@@ -426,8 +574,18 @@ struct HomeView: View {
                 ForEach(group.comics, id: \.path) { comic in
                   ComicListRow(comic: comic)
                     .contentShape(Rectangle())
+                    .overlay(alignment: .trailing) {
+                      if selectedComicPaths.contains(comic.path) {
+                        Image(systemName: "checkmark.circle.fill")
+                          .foregroundStyle(.tint)
+                          .padding(.trailing, 8)
+                      }
+                    }
                     .onTapGesture {
-                      selectedComic = comic
+                      handleComicTap(comic)
+                    }
+                    .onLongPressGesture {
+                      handleComicLongPress(comic)
                     }
                 }
               }
@@ -465,54 +623,96 @@ struct HomeView: View {
     }
     .toolbar {
       ToolbarItemGroup(placement: .navigationBarTrailing) {
-        Menu {
-          Picker(
-            AppLocalization.localized(MR.strings().library_group_by),
-            selection: $grouping
-          ) {
-            Text(AppLocalization.localized(MR.strings().library_group_publisher))
-              .tag(LibraryGrouping.publisher)
-            Text(AppLocalization.localized(MR.strings().library_group_series))
-              .tag(LibraryGrouping.series)
-            Text(AppLocalization.localized(MR.strings().library_group_cover_year))
-              .tag(LibraryGrouping.coverYear)
-            Text(AppLocalization.localized(MR.strings().library_group_ungrouped))
-              .tag(LibraryGrouping.ungrouped)
+        if !selectedComicPaths.isEmpty {
+          Button {
+            selectedComicPaths.removeAll()
+          } label: {
+            Text("Cancel")
           }
-        } label: {
-          Image(systemName: "rectangle.3.group")
-        }
-        .accessibilityLabel(AppLocalization.localized(MR.strings().library_group))
 
-        Button {
-          layout =
-            layout == .grid
-            ? .list
-            : .grid
-          groupingRepository.saveLayout(layout: layout)
-        } label: {
-          Image(
-            systemName: layout == .grid
-              ? "list.bullet"
-              : "square.grid.2x2"
-          )
-        }
-        .accessibilityLabel(
-          AppLocalization.localized(
-            layout == .grid
-              ? MR.strings().library_switch_to_list
-              : MR.strings().library_switch_to_grid
-          )
-        )
+          Text("\(selectedComicPaths.count) selected")
 
-        Button {
-          Task { await library.refresh() }
-        } label: {
-          Image(systemName: "arrow.clockwise")
+          Button(role: .destructive) {
+            showingDeleteConfirmation = true
+          } label: {
+            Image(systemName: "trash")
+          }
+          .accessibilityLabel("Delete selected comics")
+        } else {
+          Menu {
+            Picker(
+              AppLocalization.localized(MR.strings().library_group_by),
+              selection: $grouping
+            ) {
+              Text(AppLocalization.localized(MR.strings().library_group_publisher))
+                .tag(LibraryGrouping.publisher)
+              Text(AppLocalization.localized(MR.strings().library_group_series))
+                .tag(LibraryGrouping.series)
+              Text(AppLocalization.localized(MR.strings().library_group_cover_year))
+                .tag(LibraryGrouping.coverYear)
+              Text(AppLocalization.localized(MR.strings().library_group_ungrouped))
+                .tag(LibraryGrouping.ungrouped)
+            }
+          } label: {
+            Image(systemName: "rectangle.3.group")
+          }
+          .accessibilityLabel(AppLocalization.localized(MR.strings().library_group))
+
+          Button {
+            layout =
+              layout == .grid
+              ? .list
+              : .grid
+            groupingRepository.saveLayout(layout: layout)
+          } label: {
+            Image(
+              systemName: layout == .grid
+                ? "list.bullet"
+                : "square.grid.2x2"
+            )
+          }
+          .accessibilityLabel(
+            AppLocalization.localized(
+              layout == .grid
+                ? MR.strings().library_switch_to_list
+                : MR.strings().library_switch_to_grid
+            )
+          )
+
+          Button {
+            Task { await library.refresh() }
+          } label: {
+            Image(systemName: "arrow.clockwise")
+          }
+          .disabled(library.isLoading)
+          .accessibilityLabel(AppLocalization.localized(MR.strings().library_refresh))
         }
-        .disabled(library.isLoading)
-        .accessibilityLabel(AppLocalization.localized(MR.strings().library_refresh))
       }
+    }
+    .confirmationDialog(
+      "Delete \(selectedComicPaths.count) selected comics?",
+      isPresented: $showingDeleteConfirmation,
+      titleVisibility: .visible
+    ) {
+      Button("Delete", role: .destructive) {
+        deleteSelectedComics()
+      }
+      Button("Cancel", role: .cancel) {}
+    } message: {
+      Text("The selected comic archives will be permanently deleted from your library.")
+    }
+    .alert(
+      "Unable to delete comics",
+      isPresented: Binding(
+        get: { libraryDeletionError != nil },
+        set: { if !$0 { libraryDeletionError = nil } }
+      )
+    ) {
+      Button("OK", role: .cancel) {
+        libraryDeletionError = nil
+      }
+    } message: {
+      Text(libraryDeletionError ?? "")
     }
   }
 }
