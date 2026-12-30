@@ -55,7 +55,7 @@ struct DownloadsContent: View {
           Image(systemName: "arrow.clockwise")
         }
         .accessibilityLabel(
-          AppLocalization.localized(MR.strings().downloads_refresh)
+          AppLocalization.localized(MR.strings().downloads_refresh),
         )
       }
       .padding(.horizontal)
@@ -73,8 +73,8 @@ struct DownloadsContent: View {
           AppLocalization.localized(MR.strings().downloads_empty_title),
           systemImage: "arrow.down.circle",
           description: Text(
-            AppLocalization.localized(MR.strings().downloads_empty_description)
-          )
+            AppLocalization.localized(MR.strings().downloads_empty_description),
+          ),
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
@@ -82,21 +82,21 @@ struct DownloadsContent: View {
           LazyVStack(alignment: .leading, spacing: 20) {
             downloadSection(
               AppLocalization.localized(
-                MR.strings().downloads_section_in_progress
+                MR.strings().downloads_section_in_progress,
               ),
-              downloads: inProgress
+              downloads: inProgress,
             )
             downloadSection(
               AppLocalization.localized(
-                MR.strings().downloads_section_completed
+                MR.strings().downloads_section_completed,
               ),
-              downloads: completed
+              downloads: completed,
             )
             downloadSection(
               AppLocalization.localized(
-                MR.strings().downloads_section_needs_attention
+                MR.strings().downloads_section_needs_attention,
               ),
-              downloads: needsAttention
+              downloads: needsAttention,
             )
           }
           .padding(.horizontal)
@@ -110,7 +110,7 @@ struct DownloadsContent: View {
   @ViewBuilder
   private func downloadSection(
     _ title: String,
-    downloads: [DownloadItem]
+    downloads: [DownloadItem],
   ) -> some View {
     if !downloads.isEmpty {
       LazyVStack(alignment: .leading, spacing: 8) {
@@ -123,7 +123,7 @@ struct DownloadsContent: View {
             download: download,
             onStart: { onStart(download.id) },
             onCancel: { onCancel(download.id) },
-            onRemove: { onRemove(download.id) }
+            onRemove: { onRemove(download.id) },
           )
         }
       }
@@ -137,6 +137,6 @@ struct DownloadsContent: View {
     onRefresh: {},
     onStart: { _ in },
     onCancel: { _ in },
-    onRemove: { _ in }
+    onRemove: { _ in },
   )
 }

@@ -30,22 +30,22 @@ class ImageLoader: ObservableObject {
   @Published var image: UIImage? = nil
 
   init(comicBook: ComicBook) {
-    self.comicFilename = comicBook.path
+    comicFilename = comicBook.path
 
     if comicBook.pages.count > 0 {
-      self.pageFilename = (comicBook.pages[0] as! ComicPage).filename
+      pageFilename = (comicBook.pages[0] as! ComicPage).filename
       doLoadCover()
     }
   }
 
   init(comicFilename: String, pageFileanme: String) {
     self.comicFilename = comicFilename
-    self.pageFilename = pageFileanme
+    pageFilename = pageFileanme
     doLoadPage()
   }
 
   func loadPage(filename: String) {
-    self.pageFilename = filename
+    pageFilename = filename
     doLoadPage()
   }
 
@@ -53,14 +53,13 @@ class ImageLoader: ObservableObject {
     Task {
       Log().debug(
         tag: TAG,
-        message:
-          "Loading cover image: \(self.comicFilename):\(self.pageFilename)"
+        message: "Loading cover image: \(self.comicFilename):\(self.pageFilename)",
       )
 
       do {
         let imageData = try await ArchiveAPI().loadCover(
           comicFilename: self.comicFilename,
-          pageFilename: self.pageFilename
+          pageFilename: self.pageFilename,
         )
 
         if let imageData {
@@ -69,7 +68,7 @@ class ImageLoader: ObservableObject {
       } catch {
         Log().error(
           tag: TAG,
-          message: "Failed to load cover image: \(error)"
+          message: "Failed to load cover image: \(error)",
         )
       }
     }
@@ -79,14 +78,13 @@ class ImageLoader: ObservableObject {
     Task {
       Log().debug(
         tag: TAG,
-        message:
-          "Loading page image: \(self.comicFilename):\(self.pageFilename)"
+        message: "Loading page image: \(self.comicFilename):\(self.pageFilename)",
       )
 
       do {
         let imageData = try await ArchiveAPI().loadPage(
           comicFilename: self.comicFilename,
-          pageFilename: self.pageFilename
+          pageFilename: self.pageFilename,
         )
 
         if let imageData {
@@ -95,7 +93,7 @@ class ImageLoader: ObservableObject {
       } catch {
         Log().error(
           tag: TAG,
-          message: "Failed to load page image: \(error)"
+          message: "Failed to load page image: \(error)",
         )
       }
     }

@@ -56,13 +56,13 @@ struct DiscoverView: View {
       onBack: browsingViewModel.goBack,
       onLoadCover: loadCover,
       onDownload: downloadPublication,
-      downloadError: downloadsViewModel.state.error
+      downloadError: downloadsViewModel.state.error,
     )
     .onAppear {
       selectInitialCatalog()
       downloadsViewModel.reconcileCompletedDownloads()
     }
-    .onChange(of: connections.map { $0.configuration.id }) { _, _ in
+    .onChange(of: connections.map(\.configuration.id)) { _, _ in
       selectInitialCatalog()
     }
     .onDisappear {
@@ -86,7 +86,7 @@ struct DiscoverView: View {
 
     let queued = downloadsViewModel.queueAndStart(
       catalogId: selectedConnection.configuration.id,
-      publication: publication
+      publication: publication,
     )
 
     if queued != nil {
@@ -94,7 +94,7 @@ struct DiscoverView: View {
         MR.strings().publication_queued_confirmation,
         arguments: [
           publication.title ?? AppLocalization.localized(MR.strings().publication_untitled)
-        ]
+        ],
       )
     }
   }

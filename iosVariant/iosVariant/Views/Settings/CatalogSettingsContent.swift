@@ -62,7 +62,7 @@ struct CatalogSettingsContent: View {
               } label: {
                 Label(
                   AppLocalization.localized(MR.strings().action_remove),
-                  systemImage: "trash"
+                  systemImage: "trash",
                 )
               }
             }
@@ -76,7 +76,7 @@ struct CatalogSettingsContent: View {
     }
     .navigationTitle(AppLocalization.localized(MR.strings().settings_catalog_connections))
     .navigationSubtitle(
-      AppLocalization.localized(MR.strings().settings_catalog_connections_description)
+      AppLocalization.localized(MR.strings().settings_catalog_connections_description),
     )
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
@@ -85,7 +85,7 @@ struct CatalogSettingsContent: View {
         } label: {
           Label(
             AppLocalization.localized(MR.strings().settings_add_catalog),
-            systemImage: "plus"
+            systemImage: "plus",
           )
         }
       }
@@ -95,22 +95,22 @@ struct CatalogSettingsContent: View {
         CatalogConnectionEditorView(
           connection: nil,
           onSave: onSave,
-          onRemoveCredentials: onRemoveCredentials
+          onRemoveCredentials: onRemoveCredentials,
         )
       }
     }
     .sheet(
       isPresented: Binding(
         get: { editingConnection != nil },
-        set: { if !$0 { editingConnection = nil } }
-      )
+        set: { if !$0 { editingConnection = nil } },
+      ),
     ) {
       if let connection = editingConnection {
         NavigationStack {
           CatalogConnectionEditorView(
             connection: connection,
             onSave: onSave,
-            onRemoveCredentials: onRemoveCredentials
+            onRemoveCredentials: onRemoveCredentials,
           )
         }
       }
@@ -118,11 +118,11 @@ struct CatalogSettingsContent: View {
     .confirmationDialog(
       AppLocalization.localized(MR.strings().settings_remove_catalog_title),
       isPresented: $isConfirmingRemoval,
-      titleVisibility: .visible
+      titleVisibility: .visible,
     ) {
       Button(
         AppLocalization.localized(MR.strings().action_remove),
-        role: .destructive
+        role: .destructive,
       ) {
         if let connection = connectionToRemove {
           onRemoveConnection(connection.configuration.id)
@@ -131,7 +131,7 @@ struct CatalogSettingsContent: View {
       }
       Button(
         AppLocalization.localized(MR.strings().action_cancel),
-        role: .cancel
+        role: .cancel,
       ) {
         connectionToRemove = nil
       }
@@ -140,8 +140,8 @@ struct CatalogSettingsContent: View {
         Text(
           AppLocalization.localizedFormat(
             MR.strings().settings_remove_catalog_message,
-            arguments: [connection.configuration.name]
-          )
+            arguments: [connection.configuration.name],
+          ),
         )
       }
     }
@@ -154,7 +154,7 @@ struct CatalogSettingsContent: View {
       connections: [],
       onSave: { _, _ in },
       onRemoveCredentials: { _ in },
-      onRemoveConnection: { _ in }
+      onRemoveConnection: { _ in },
     )
   }
 }
@@ -167,14 +167,14 @@ struct CatalogSettingsContent: View {
           configuration: CatalogConfiguration(
             id: "preview-catalog",
             name: "Sample Catalog",
-            rootUrl: "https://catalog.example.com/opds"
+            rootUrl: "https://catalog.example.com/opds",
           ),
-          credentials: CatalogCredentials(username: "reader", password: "password")
+          credentials: CatalogCredentials(username: "reader", password: "password"),
         )
       ],
       onSave: { _, _ in },
       onRemoveCredentials: { _ in },
-      onRemoveConnection: { _ in }
+      onRemoveConnection: { _ in },
     )
   }
 }

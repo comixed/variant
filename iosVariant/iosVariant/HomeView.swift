@@ -38,7 +38,7 @@ private final class LibraryStore: ObservableObject {
   private func materializeInLocalCache(_ sourceURL: URL) async throws -> URL {
     // Local Documents files do not need iCloud materialization.
     let values = try sourceURL.resourceValues(
-      forKeys: [.isUbiquitousItemKey]
+      forKeys: [.isUbiquitousItemKey],
     )
 
     guard values.isUbiquitousItem == true else {
@@ -51,14 +51,14 @@ private final class LibraryStore: ObservableObject {
   }
 
   private nonisolated static func copyUbiquitousItemToLocalCache(
-    _ sourceURL: URL
+    _ sourceURL: URL,
   ) throws -> URL {
     let fileManager = FileManager.default
 
     guard
       let cacheDirectory = fileManager.urls(
         for: .cachesDirectory,
-        in: .userDomainMask
+        in: .userDomainMask,
       ).first
     else {
       throw CocoaError(.fileNoSuchFile)
@@ -66,22 +66,22 @@ private final class LibraryStore: ObservableObject {
 
     let directory = cacheDirectory.appendingPathComponent(
       "VariantLibraryCache",
-      isDirectory: true
+      isDirectory: true,
     )
 
     try fileManager.createDirectory(
       at: directory,
-      withIntermediateDirectories: true
+      withIntermediateDirectories: true,
     )
 
     let cacheKey = SHA256.hash(
-      data: Data(sourceURL.standardizedFileURL.absoluteString.utf8)
+      data: Data(sourceURL.standardizedFileURL.absoluteString.utf8),
     )
     .map { String(format: "%02x", $0) }
     .joined()
 
     let destinationURL = directory.appendingPathComponent(
-      "\(cacheKey).\(sourceURL.pathExtension)"
+      "\(cacheKey).\(sourceURL.pathExtension)",
     )
 
     try fileManager.startDownloadingUbiquitousItem(at: sourceURL)
@@ -91,7 +91,7 @@ private final class LibraryStore: ObservableObject {
 
     while Date() < deadline {
       let values = try sourceURL.resourceValues(
-        forKeys: [.ubiquitousItemDownloadingStatusKey]
+        forKeys: [.ubiquitousItemDownloadingStatusKey],
       )
 
       if let status = values.ubiquitousItemDownloadingStatus,
@@ -111,7 +111,7 @@ private final class LibraryStore: ObservableObject {
         userInfo: [
           NSLocalizedDescriptionKey:
             "Timed out waiting for iCloud to download \(sourceURL.lastPathComponent)."
-        ]
+        ],
       )
     }
 
@@ -122,7 +122,7 @@ private final class LibraryStore: ObservableObject {
     coordinator.coordinate(
       readingItemAt: sourceURL,
       options: .withoutChanges,
-      error: &coordinationError
+      error: &coordinationError,
     ) { coordinatedURL in
       do {
         if fileManager.fileExists(atPath: destinationURL.path) {
@@ -131,7 +131,7 @@ private final class LibraryStore: ObservableObject {
 
         try fileManager.copyItem(
           at: coordinatedURL,
-          to: destinationURL
+          to: destinationURL,
         )
       } catch {
         copyError = error
@@ -159,7 +159,7 @@ private final class LibraryStore: ObservableObject {
       try FileManager.default.createDirectory(
         at: directory,
         withIntermediateDirectories: true,
-        attributes: nil
+        attributes: nil,
       )
 
       let urls = try FileManager.default.contentsOfDirectory(
@@ -167,7 +167,7 @@ private final class LibraryStore: ObservableObject {
         includingPropertiesForKeys: [
           .fileSizeKey, .contentModificationDateKey,
         ],
-        options: [.skipsHiddenFiles]
+        options: [.skipsHiddenFiles],
       )
 
       let archives =
@@ -175,7 +175,7 @@ private final class LibraryStore: ObservableObject {
         .filter { $0.pathExtension.lowercased() == "cbz" }
         .sorted {
           $0.lastPathComponent.localizedCaseInsensitiveCompare(
-            $1.lastPathComponent
+            $1.lastPathComponent,
           ) == .orderedAscending
         }
 
@@ -186,16 +186,16 @@ private final class LibraryStore: ObservableObject {
           let localURL = try await materializeInLocalCache(url)
           let archive = Kmp_ioFile(
             filePath: localURL.path,
-            platformFd: nil
+            platformFd: nil,
           )
           let comic = try await ArchiveAPI().loadComicBook(
-            archive: archive
+            archive: archive,
           )
           loadedComics.append(comic)
         } catch {
           print(
             "Unable to read comic archive \(url.lastPathComponent): "
-              + error.localizedDescription
+              + error.localizedDescription,
           )
         }
       }
@@ -213,7 +213,7 @@ private final class LibraryStore: ObservableObject {
     let urls = try fileManager.contentsOfDirectory(
       at: directory,
       includingPropertiesForKeys: [.isUbiquitousItemKey],
-      options: [.skipsHiddenFiles]
+      options: [.skipsHiddenFiles],
     )
     .filter { $0.pathExtension.lowercased() == "cbz" }
 
@@ -228,7 +228,7 @@ private final class LibraryStore: ObservableObject {
         }
 
         let cacheKey = SHA256.hash(
-          data: Data(url.standardizedFileURL.absoluteString.utf8)
+          data: Data(url.standardizedFileURL.absoluteString.utf8),
         )
         .map { String(format: "%02x", $0) }
         .joined()
@@ -253,7 +253,7 @@ private final class LibraryStore: ObservableObject {
       coordinator.coordinate(
         writingItemAt: sourceURL,
         options: .forDeleting,
-        error: &coordinationError
+        error: &coordinationError,
       ) { coordinatedURL in
         do {
           try fileManager.removeItem(at: coordinatedURL)
@@ -273,20 +273,20 @@ private final class LibraryStore: ObservableObject {
       // The original archive has been deleted. It is now safe to remove
       // the corresponding materialized iCloud cache copy.
       let cacheKey = SHA256.hash(
-        data: Data(sourceURL.standardizedFileURL.absoluteString.utf8)
+        data: Data(sourceURL.standardizedFileURL.absoluteString.utf8),
       )
       .map { String(format: "%02x", $0) }
       .joined()
 
       if let cacheDirectory = fileManager.urls(
         for: .cachesDirectory,
-        in: .userDomainMask
+        in: .userDomainMask,
       ).first?.appendingPathComponent(
         "VariantLibraryCache",
-        isDirectory: true
+        isDirectory: true,
       ) {
         let cachedURL = cacheDirectory.appendingPathComponent(
-          "\(cacheKey).\(sourceURL.pathExtension)"
+          "\(cacheKey).\(sourceURL.pathExtension)",
         )
 
         if fileManager.fileExists(atPath: cachedURL.path) {
@@ -310,6 +310,7 @@ struct HomeView: View {
   @State private var selectedComicPaths: Set<String> = []
   @State private var showingDeleteConfirmation = false
   @State private var libraryDeletionError: String?
+  @State private var isInitialLoadComplete = false
 
   private let groupingRepository: LibraryGroupingRepository
 
@@ -319,7 +320,7 @@ struct HomeView: View {
     _grouping = State(initialValue: repository.getGrouping())
     _layout = State(initialValue: repository.getLayout())
     _library = StateObject(
-      wrappedValue: LibraryStore(directory: libraryDirectory)
+      wrappedValue: LibraryStore(directory: libraryDirectory),
     )
   }
 
@@ -328,8 +329,10 @@ struct HomeView: View {
       return AppLocalization.localized(MR.strings().library_group_other)
     }
 
-    if grouping == .ungrouped && title == "Ungrouped" {
-      return AppLocalization.localized(MR.strings().library_group_ungrouped)
+    if grouping == .ungrouped, title == "Ungrouped" {
+      return AppLocalization.localized(
+        MR.strings().library_group_ungrouped,
+      )
     }
 
     return title
@@ -360,7 +363,10 @@ struct HomeView: View {
 
   private func isGroupExpanded(_ title: String) -> Bool {
     expandedGroups[title]
-      ?? groupingRepository.isGroupExpanded(grouping: grouping, title: title)
+      ?? groupingRepository.isGroupExpanded(
+        grouping: grouping,
+        title: title,
+      )
   }
 
   private func toggleGroup(_ title: String) {
@@ -369,7 +375,7 @@ struct HomeView: View {
     groupingRepository.saveGroupExpanded(
       grouping: grouping,
       title: title,
-      expanded: expanded
+      expanded: expanded,
     )
   }
 
@@ -411,37 +417,71 @@ struct HomeView: View {
     }
   }
 
+  @MainActor
+  private func performInitialLoad() async {
+    let startTime = Date()
+
+    await library.refresh()
+
+    let elapsed = Date().timeIntervalSince(startTime)
+    let remaining = max(0, 1.5 - elapsed)
+
+    if remaining > 0 {
+      try? await Task.sleep(
+        nanoseconds: UInt64(remaining * 1_000_000_000),
+      )
+    }
+
+    isInitialLoadComplete = true
+  }
+
   var body: some View {
-    ZStack {
-      NavigationSplitView {
-        List(selection: $selection) {
-          ForEach(AppDestination.allCases) { destination in
-            NavigationLink(value: destination) {
-              Label(
-                destination.title,
-                systemImage: destination.systemImage
-              )
+    Group {
+      if isInitialLoadComplete {
+        ZStack {
+          NavigationSplitView {
+            List(selection: $selection) {
+              ForEach(AppDestination.allCases) { destination in
+                NavigationLink(value: destination) {
+                  Label(
+                    destination.title,
+                    systemImage: destination.systemImage,
+                  )
+                }
+              }
+            }
+            .navigationTitle(
+              AppLocalization.localized(MR.strings().app_name),
+            )
+            .listStyle(.sidebar)
+          } detail: {
+            NavigationStack {
+              destinationView
             }
           }
-        }
-        .navigationTitle(AppLocalization.localized(MR.strings().app_name))
-        .listStyle(.sidebar)
-      } detail: {
-        NavigationStack {
-          destinationView
-        }
-      }
 
-      if let comic = selectedComic {
-        ComicReaderView(comic: comic) {
-          selectedComic = nil
+          if let comic = selectedComic {
+            ComicReaderView(comic: comic) {
+              selectedComic = nil
+            }
+            .ignoresSafeArea()
+            .zIndex(1)
+          }
         }
+      } else {
+        Image(
+          MR.images().variant_splash.assetImageName,
+          bundle: MR.images().variant_splash.bundle,
+        )
+        .resizable()
+        .scaledToFill()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
         .ignoresSafeArea()
-        .zIndex(1)
       }
     }
     .task {
-      await library.refresh()
+      await performInitialLoad()
     }
   }
 
@@ -456,7 +496,7 @@ struct HomeView: View {
         onViewDownloads: {
           selection = .downloads
         },
-        downloadsViewModel: downloadsViewModel
+        downloadsViewModel: downloadsViewModel,
       )
 
     case .downloads:
@@ -470,37 +510,47 @@ struct HomeView: View {
   private var libraryView: some View {
     Group {
       if library.isLoading && library.comics.isEmpty {
-        ProgressView(AppLocalization.localized(MR.strings().library_loading))
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
+        ProgressView(
+          AppLocalization.localized(MR.strings().library_loading),
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
 
       } else if let error = library.errorMessage,
         library.comics.isEmpty
       {
         ContentStateView(
-          title: AppLocalization.localized(MR.strings().library_unable_to_load),
+          title: AppLocalization.localized(
+            MR.strings().library_unable_to_load,
+          ),
           message: error,
-          image: "exclamationmark.triangle"
+          image: "exclamationmark.triangle",
         ) {
           Task { await library.refresh() }
         }
 
       } else if library.comics.isEmpty {
         ContentStateView(
-          title: AppLocalization.localized(MR.strings().library_empty_title),
-          message: AppLocalization.localized(MR.strings().library_empty_description),
-          image: "books.vertical"
+          title: AppLocalization.localized(
+            MR.strings().library_empty_title,
+          ),
+          message: AppLocalization.localized(
+            MR.strings().library_empty_description,
+          ),
+          image: "books.vertical",
         ) {
           Task { await library.refresh() }
         }
 
       } else if filteredComics.isEmpty {
         ContentStateView(
-          title: AppLocalization.localized(MR.strings().library_no_search_results_title),
+          title: AppLocalization.localized(
+            MR.strings().library_no_search_results_title,
+          ),
           message: AppLocalization.localizedFormat(
             MR.strings().library_no_search_results,
-            arguments: [searchText]
+            arguments: [searchText],
           ),
-          image: "magnifyingglass"
+          image: "magnifyingglass",
         ) {
           searchText = ""
         }
@@ -512,7 +562,7 @@ struct HomeView: View {
               GridItem(.adaptive(minimum: 160), spacing: 20)
             ],
             alignment: .leading,
-            spacing: 24
+            spacing: 24,
           ) {
             ForEach(comicGroups, id: \.title) { group in
               Section {
@@ -521,17 +571,25 @@ struct HomeView: View {
                     ComicGridCard(comic: comic)
                       .contentShape(Rectangle())
                       .overlay(alignment: .topTrailing) {
-                        if selectedComicPaths.contains(comic.path) {
-                          Image(systemName: "checkmark.circle.fill")
-                            .font(.title2)
-                            .foregroundStyle(.tint)
-                            .padding(8)
+                        if selectedComicPaths.contains(
+                          comic.path,
+                        ) {
+                          Image(
+                            systemName: "checkmark.circle.fill",
+                          )
+                          .font(.title2)
+                          .foregroundStyle(.tint)
+                          .padding(8)
                         }
                       }
                       .overlay {
-                        if selectedComicPaths.contains(comic.path) {
-                          RoundedRectangle(cornerRadius: 12)
-                            .stroke(.tint, lineWidth: 3)
+                        if selectedComicPaths.contains(
+                          comic.path,
+                        ) {
+                          RoundedRectangle(
+                            cornerRadius: 12,
+                          )
+                          .stroke(.tint, lineWidth: 3)
                         }
                       }
                       .onTapGesture {
@@ -548,9 +606,11 @@ struct HomeView: View {
                 } label: {
                   HStack {
                     Image(
-                      systemName: isGroupExpanded(group.title)
+                      systemName: isGroupExpanded(
+                        group.title,
+                      )
                         ? "chevron.down"
-                        : "chevron.right"
+                        : "chevron.right",
                     )
                     Text(localizedGroupTitle(group.title))
                       .font(.headline)
@@ -575,10 +635,14 @@ struct HomeView: View {
                   ComicListRow(comic: comic)
                     .contentShape(Rectangle())
                     .overlay(alignment: .trailing) {
-                      if selectedComicPaths.contains(comic.path) {
-                        Image(systemName: "checkmark.circle.fill")
-                          .foregroundStyle(.tint)
-                          .padding(.trailing, 8)
+                      if selectedComicPaths.contains(
+                        comic.path,
+                      ) {
+                        Image(
+                          systemName: "checkmark.circle.fill",
+                        )
+                        .foregroundStyle(.tint)
+                        .padding(.trailing, 8)
                       }
                     }
                     .onTapGesture {
@@ -597,7 +661,7 @@ struct HomeView: View {
                   Image(
                     systemName: isGroupExpanded(group.title)
                       ? "chevron.down"
-                      : "chevron.right"
+                      : "chevron.right",
                   )
                   Text(localizedGroupTitle(group.title))
                   Spacer()
@@ -615,7 +679,9 @@ struct HomeView: View {
     .navigationTitle(AppLocalization.localized(MR.strings().library_title))
     .searchable(
       text: $searchText,
-      prompt: AppLocalization.localized(MR.strings().library_search_placeholder)
+      prompt: AppLocalization.localized(
+        MR.strings().library_search_placeholder,
+      ),
     )
     .onChange(of: grouping) { _, newGrouping in
       expandedGroups.removeAll()
@@ -641,22 +707,42 @@ struct HomeView: View {
         } else {
           Menu {
             Picker(
-              AppLocalization.localized(MR.strings().library_group_by),
-              selection: $grouping
+              AppLocalization.localized(
+                MR.strings().library_group_by,
+              ),
+              selection: $grouping,
             ) {
-              Text(AppLocalization.localized(MR.strings().library_group_publisher))
-                .tag(LibraryGrouping.publisher)
-              Text(AppLocalization.localized(MR.strings().library_group_series))
-                .tag(LibraryGrouping.series)
-              Text(AppLocalization.localized(MR.strings().library_group_cover_year))
-                .tag(LibraryGrouping.coverYear)
-              Text(AppLocalization.localized(MR.strings().library_group_ungrouped))
-                .tag(LibraryGrouping.ungrouped)
+              Text(
+                AppLocalization.localized(
+                  MR.strings().library_group_publisher,
+                ),
+              )
+              .tag(LibraryGrouping.publisher)
+              Text(
+                AppLocalization.localized(
+                  MR.strings().library_group_series,
+                ),
+              )
+              .tag(LibraryGrouping.series)
+              Text(
+                AppLocalization.localized(
+                  MR.strings().library_group_cover_year,
+                ),
+              )
+              .tag(LibraryGrouping.coverYear)
+              Text(
+                AppLocalization.localized(
+                  MR.strings().library_group_ungrouped,
+                ),
+              )
+              .tag(LibraryGrouping.ungrouped)
             }
           } label: {
             Image(systemName: "rectangle.3.group")
           }
-          .accessibilityLabel(AppLocalization.localized(MR.strings().library_group))
+          .accessibilityLabel(
+            AppLocalization.localized(MR.strings().library_group),
+          )
 
           Button {
             layout =
@@ -668,15 +754,15 @@ struct HomeView: View {
             Image(
               systemName: layout == .grid
                 ? "list.bullet"
-                : "square.grid.2x2"
+                : "square.grid.2x2",
             )
           }
           .accessibilityLabel(
             AppLocalization.localized(
               layout == .grid
                 ? MR.strings().library_switch_to_list
-                : MR.strings().library_switch_to_grid
-            )
+                : MR.strings().library_switch_to_grid,
+            ),
           )
 
           Button {
@@ -685,28 +771,32 @@ struct HomeView: View {
             Image(systemName: "arrow.clockwise")
           }
           .disabled(library.isLoading)
-          .accessibilityLabel(AppLocalization.localized(MR.strings().library_refresh))
+          .accessibilityLabel(
+            AppLocalization.localized(MR.strings().library_refresh),
+          )
         }
       }
     }
     .confirmationDialog(
       "Delete \(selectedComicPaths.count) selected comics?",
       isPresented: $showingDeleteConfirmation,
-      titleVisibility: .visible
+      titleVisibility: .visible,
     ) {
       Button("Delete", role: .destructive) {
         deleteSelectedComics()
       }
       Button("Cancel", role: .cancel) {}
     } message: {
-      Text("The selected comic archives will be permanently deleted from your library.")
+      Text(
+        "The selected comic archives will be permanently deleted from your library.",
+      )
     }
     .alert(
       "Unable to delete comics",
       isPresented: Binding(
         get: { libraryDeletionError != nil },
-        set: { if !$0 { libraryDeletionError = nil } }
-      )
+        set: { if !$0 { libraryDeletionError = nil } },
+      ),
     ) {
       Button("OK", role: .cancel) {
         libraryDeletionError = nil
@@ -720,6 +810,6 @@ struct HomeView: View {
 #Preview {
   HomeView(
     libraryDirectory: FileManager.default.temporaryDirectory
-      .appendingPathComponent("VariantPreviewLibrary")
+      .appendingPathComponent("VariantPreviewLibrary"),
   )
 }
