@@ -49,14 +49,11 @@ class IOSDownloadFileStore : DownloadFileStore {
         fileManager
           .URLForUbiquityContainerIdentifier(ICLOUD_CONTAINER_ID)
           ?.URLByAppendingPathComponent("Documents")
-          ?.URLByAppendingPathComponent(LIBRARY_DIRECTORY)
 
       val documentsURL =
         fileManager.URLsForDirectory(NSDocumentDirectory, NSUserDomainMask).firstOrNull() as? NSURL
 
-      val localDirectory = documentsURL?.URLByAppendingPathComponent(LIBRARY_DIRECTORY)
-
-      return (iCloudDirectory ?: localDirectory)?.path
+      return (iCloudDirectory ?: documentsURL)?.path
         ?: error("Unable to locate the library directory")
     }
 
@@ -126,7 +123,6 @@ class IOSDownloadFileStore : DownloadFileStore {
 
   private companion object {
     const val ICLOUD_CONTAINER_ID = "iCloud.org.comixedproject.variant"
-    const val LIBRARY_DIRECTORY = "Variant"
   }
 }
 

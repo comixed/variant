@@ -44,15 +44,12 @@ struct iOSApp: App {
       if let containerURL = FileManager.default.url(
         forUbiquityContainerIdentifier: "iCloud.org.comixedproject.variant",
       ) {
-        containerURL
-          .appendingPathComponent("Documents")
-          .appendingPathComponent("Variant")
+        containerURL.appendingPathComponent("Documents")
       } else {
         FileManager.default.urls(
           for: .documentDirectory,
           in: .userDomainMask,
         )[0]
-        .appendingPathComponent("Variant")
       }
 
     Log().debug(
