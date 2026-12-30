@@ -26,16 +26,15 @@ struct DownloadRow: View {
   let onRemove: () -> Void
 
   private var statusTitle: String {
-    let resource: StringResource
-
-    switch download.status {
-    case .queued: resource = MR.strings().download_status_queued
-    case .downloading: resource = MR.strings().download_status_downloading
-    case .completed: resource = MR.strings().download_status_completed
-    case .failed: resource = MR.strings().download_status_failed
-    case .cancelled: resource = MR.strings().download_status_cancelled
-    default: resource = MR.strings().download_status_unknown
-    }
+    let resource: StringResource =
+      switch download.status {
+      case .queued: MR.strings().download_status_queued
+      case .downloading: MR.strings().download_status_downloading
+      case .completed: MR.strings().download_status_completed
+      case .failed: MR.strings().download_status_failed
+      case .cancelled: MR.strings().download_status_cancelled
+      default: MR.strings().download_status_unknown
+      }
 
     return AppLocalization.localized(resource)
   }
@@ -43,7 +42,7 @@ struct DownloadRow: View {
   private var downloadedSize: String {
     ByteCountFormatter.string(
       fromByteCount: download.downloadedBytes,
-      countStyle: .file
+      countStyle: .file,
     )
   }
 
@@ -70,7 +69,7 @@ struct DownloadRow: View {
         if let totalBytes = download.totalBytes?.int64Value, totalBytes > 0 {
           ProgressView(
             value: Double(download.downloadedBytes),
-            total: Double(totalBytes)
+            total: Double(totalBytes),
           )
         } else {
           ProgressView()
@@ -79,8 +78,8 @@ struct DownloadRow: View {
         Text(
           AppLocalization.localizedFormat(
             MR.strings().download_progress,
-            arguments: [downloadedSize, totalSize]
-          )
+            arguments: [downloadedSize, totalSize],
+          ),
         )
         .font(.caption)
         .foregroundStyle(.secondary)

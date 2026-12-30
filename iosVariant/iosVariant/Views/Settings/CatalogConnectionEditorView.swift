@@ -26,7 +26,7 @@ struct CatalogConnectionEditorView: View {
   let onSave:
     (
       CatalogConfiguration,
-      CatalogCredentials?
+      CatalogCredentials?,
     ) -> Void
   let onRemoveCredentials: (String) -> Void
 
@@ -47,9 +47,9 @@ struct CatalogConnectionEditorView: View {
     onSave:
       @escaping (
         CatalogConfiguration,
-        CatalogCredentials?
+        CatalogCredentials?,
       ) -> Void,
-    onRemoveCredentials: @escaping (String) -> Void
+    onRemoveCredentials: @escaping (String) -> Void,
   ) {
     self.connection = connection
     self.onSave = onSave
@@ -62,17 +62,17 @@ struct CatalogConnectionEditorView: View {
   var body: some View {
     Form {
       Section(
-        AppLocalization.localized(MR.strings().discover_catalog_label)
+        AppLocalization.localized(MR.strings().discover_catalog_label),
       ) {
         TextField(
           AppLocalization.localized(MR.strings().connection_name),
-          text: $name
+          text: $name,
         )
         .textInputAutocapitalization(.words)
 
         TextField(
           AppLocalization.localized(MR.strings().connection_root_url),
-          text: $rootUrl
+          text: $rootUrl,
         )
         .keyboardType(.URL)
         .textInputAutocapitalization(.never)
@@ -82,7 +82,7 @@ struct CatalogConnectionEditorView: View {
       Section {
         TextField(
           AppLocalization.localized(MR.strings().connection_username),
-          text: $username
+          text: $username,
         )
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
@@ -91,17 +91,17 @@ struct CatalogConnectionEditorView: View {
           existingCredentials == nil
             ? AppLocalization.localized(MR.strings().connection_password)
             : AppLocalization.localized(
-              MR.strings().connection_new_password_keep_current
+              MR.strings().connection_new_password_keep_current,
             ),
-          text: $password
+          text: $password,
         )
 
         if existingCredentials != nil {
           Button(
             AppLocalization.localized(
-              MR.strings().connection_remove_saved_credentials
+              MR.strings().connection_remove_saved_credentials,
             ),
-            role: .destructive
+            role: .destructive,
           ) {
             guard let id = connection?.configuration.id else { return }
             onRemoveCredentials(id)
@@ -113,14 +113,14 @@ struct CatalogConnectionEditorView: View {
       } header: {
         Text(
           AppLocalization.localized(
-            MR.strings().connection_optional_credentials
-          )
+            MR.strings().connection_optional_credentials,
+          ),
         )
       } footer: {
         Text(
           AppLocalization.localized(
-            MR.strings().connection_credentials_footer
-          )
+            MR.strings().connection_credentials_footer,
+          ),
         )
       }
 
@@ -135,14 +135,14 @@ struct CatalogConnectionEditorView: View {
       AppLocalization.localized(
         connection == nil
           ? MR.strings().settings_add_catalog
-          : MR.strings().settings_edit_catalog
-      )
+          : MR.strings().settings_edit_catalog,
+      ),
     )
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
         Button(
-          AppLocalization.localized(MR.strings().connection_cancel)
+          AppLocalization.localized(MR.strings().connection_cancel),
         ) {
           dismiss()
         }
@@ -151,11 +151,11 @@ struct CatalogConnectionEditorView: View {
       ToolbarItem(placement: .confirmationAction) {
         Button(
           AppLocalization.localized(MR.strings().connection_save),
-          action: save
+          action: save,
         )
         .disabled(
           name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || rootUrl.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || rootUrl.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
         )
       }
     }
@@ -168,7 +168,7 @@ struct CatalogConnectionEditorView: View {
 
     guard !cleanName.isEmpty, !cleanUrl.isEmpty else {
       errorMessage = AppLocalization.localized(
-        MR.strings().connection_required_fields_error
+        MR.strings().connection_required_fields_error,
       )
       return
     }
@@ -180,14 +180,14 @@ struct CatalogConnectionEditorView: View {
         cleanUsername != existingCredentials.username
       {
         errorMessage = AppLocalization.localized(
-          MR.strings().connection_username_change_password_error
+          MR.strings().connection_username_change_password_error,
         )
         return
       }
 
-      if existingCredentials != nil && cleanUsername.isEmpty {
+      if existingCredentials != nil, cleanUsername.isEmpty {
         errorMessage = AppLocalization.localized(
-          MR.strings().connection_remove_credentials_error
+          MR.strings().connection_remove_credentials_error,
         )
         return
       }
@@ -196,21 +196,21 @@ struct CatalogConnectionEditorView: View {
     } else {
       guard !cleanUsername.isEmpty else {
         errorMessage = AppLocalization.localized(
-          MR.strings().connection_password_username_error
+          MR.strings().connection_password_username_error,
         )
         return
       }
 
       newCredentials = CatalogCredentials(
         username: cleanUsername,
-        password: password
+        password: password,
       )
     }
 
     let configuration = CatalogConfiguration(
       id: connection?.configuration.id ?? UUID().uuidString,
       name: cleanName,
-      rootUrl: cleanUrl
+      rootUrl: cleanUrl,
     )
 
     onSave(configuration, newCredentials)
@@ -224,11 +224,11 @@ struct CatalogConnectionEditorView: View {
       configuration: CatalogConfiguration(
         id: "preview-catalog",
         name: "Sample Catalog",
-        rootUrl: "https://catalog.example.com/opds"
+        rootUrl: "https://catalog.example.com/opds",
       ),
-      credentials: CatalogCredentials(username: "reader", password: "password")
+      credentials: CatalogCredentials(username: "reader", password: "password"),
     ),
     onSave: { _, _ in },
-    onRemoveCredentials: { _ in }
+    onRemoveCredentials: { _ in },
   )
 }

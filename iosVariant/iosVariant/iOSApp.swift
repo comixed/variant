@@ -40,37 +40,35 @@ struct iOSApp: App {
     let downloadService: DownloadService = Koin.instance.get()
     _ = downloadService.recoverInterruptedDownloads()
 
-    let directory: URL
-
-    if let containerURL = FileManager.default.url(
-      forUbiquityContainerIdentifier: "iCloud.org.comixedproject.variant"
-    ) {
-      directory =
+    let directory: URL =
+      if let containerURL = FileManager.default.url(
+        forUbiquityContainerIdentifier: "iCloud.org.comixedproject.variant",
+      ) {
         containerURL
-        .appendingPathComponent("Documents")
+          .appendingPathComponent("Documents")
+          .appendingPathComponent("Variant")
+      } else {
+        FileManager.default.urls(
+          for: .documentDirectory,
+          in: .userDomainMask,
+        )[0]
         .appendingPathComponent("Variant")
-    } else {
-      directory = FileManager.default.urls(
-        for: .documentDirectory,
-        in: .userDomainMask
-      )[0]
-      .appendingPathComponent("Variant")
-    }
+      }
 
     Log().debug(
       tag: TAG,
-      message: "Library directory: \(directory)"
+      message: "Library directory: \(directory)",
     )
 
     do {
       try FileManager.default.createDirectory(
         at: directory,
         withIntermediateDirectories: true,
-        attributes: nil
+        attributes: nil,
       )
     } catch {
       fatalError(
-        "Unable to create the library directory: \(error.localizedDescription)"
+        "Unable to create the library directory: \(error.localizedDescription)",
       )
     }
 

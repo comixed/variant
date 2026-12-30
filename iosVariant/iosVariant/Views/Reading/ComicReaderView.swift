@@ -31,7 +31,7 @@ struct ComicReaderView: View {
     self.comic = comic
     self.onClose = onClose
     _imageLoader = StateObject(
-      wrappedValue: ImageLoader(comicBook: comic)
+      wrappedValue: ImageLoader(comicBook: comic),
     )
   }
 
@@ -50,13 +50,13 @@ struct ComicReaderView: View {
             .scaledToFit()
             .frame(
               maxWidth: geometry.size.width,
-              maxHeight: geometry.size.height
+              maxHeight: geometry.size.height,
             )
             .accessibilityLabel(
               AppLocalization.localizedFormat(
                 MR.strings().reader_page_accessibility,
-                arguments: [comic.filename, currentPageIndex + 1]
-              )
+                arguments: [comic.filename, currentPageIndex + 1],
+              ),
             )
         } else if pageCount == 0 {
           Text(AppLocalization.localized(MR.strings().reader_no_readable_pages))
@@ -103,8 +103,8 @@ struct ComicReaderView: View {
               Text(
                 AppLocalization.localizedFormat(
                   MR.strings().reader_page_indicator,
-                  arguments: [currentPageIndex + 1, pageCount]
-                )
+                  arguments: [currentPageIndex + 1, pageCount],
+                ),
               )
               .font(.headline)
               .padding(.horizontal, 14)
@@ -132,8 +132,8 @@ struct ComicReaderView: View {
     currentPageIndex = Int(
       ComicPageNavigation.shared.previousPageIndex(
         currentIndex: Int32(currentPageIndex),
-        pageCount: Int32(pageCount)
-      )
+        pageCount: Int32(pageCount),
+      ),
     )
   }
 
@@ -141,8 +141,8 @@ struct ComicReaderView: View {
     currentPageIndex = Int(
       ComicPageNavigation.shared.nextPageIndex(
         currentIndex: Int32(currentPageIndex),
-        pageCount: Int32(pageCount)
-      )
+        pageCount: Int32(pageCount),
+      ),
     )
   }
 }

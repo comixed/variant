@@ -32,6 +32,8 @@ kotlin {
     withHostTest { isIncludeAndroidResources = true }
   }
 
+  androidLibrary { androidResources { enable = true } }
+
   iosArm64().binaries.framework {
     baseName = "shared"
 

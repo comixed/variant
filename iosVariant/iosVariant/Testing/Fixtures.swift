@@ -35,8 +35,8 @@ public let COMIC_BOOK_LIST = [
       notes: "The Notes",
       summary: "The Summary",
       year: 1963,
-      month: 5
+      month: 5,
     ),
-    pages: []
+    pages: [],
   )
 ]

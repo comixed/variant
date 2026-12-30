@@ -33,9 +33,9 @@ struct CatalogConnectionRow: View {
         if connection.credentials != nil {
           Label(
             Utils.shared.localizedString(
-              stringRes: MR.strings().connection_credentials
+              stringRes: MR.strings().connection_credentials,
             ),
-            systemImage: "lock.fill"
+            systemImage: "lock.fill",
           )
           .font(.caption)
           .foregroundStyle(.secondary)
@@ -59,9 +59,9 @@ struct CatalogConnectionRow: View {
       configuration: CatalogConfiguration(
         id: "preview-catalog",
         name: "Sample Catalog",
-        rootUrl: "https://catalog.example.com/opds"
+        rootUrl: "https://catalog.example.com/opds",
       ),
-      credentials: CatalogCredentials(username: "reader", password: "password")
-    )
+      credentials: CatalogCredentials(username: "reader", password: "password"),
+    ),
   )
 }

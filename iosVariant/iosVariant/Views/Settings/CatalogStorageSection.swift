@@ -24,13 +24,13 @@ struct CatalogStorageSection: View {
     Section {
       LabeledContent {
         Text(
-          AppLocalization.localized(MR.strings().storage_icloud_location)
+          AppLocalization.localized(MR.strings().storage_icloud_location),
         )
         .foregroundStyle(.secondary)
       } label: {
         Label(
           AppLocalization.localized(MR.strings().storage_library_location),
-          systemImage: "icloud"
+          systemImage: "icloud",
         )
       }
 

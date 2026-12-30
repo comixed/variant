@@ -24,12 +24,12 @@ struct ComicListRow: View {
 
   private var displayTitle: String {
     let series = comic.metadata.series.trimmingCharacters(
-      in: .whitespacesAndNewlines
+      in: .whitespacesAndNewlines,
     )
     if !series.isEmpty { return series }
 
     let title = comic.metadata.title.trimmingCharacters(
-      in: .whitespacesAndNewlines
+      in: .whitespacesAndNewlines,
     )
     return title.isEmpty ? comic.filename : title
   }
@@ -37,7 +37,7 @@ struct ComicListRow: View {
   private var localizedIssueNumber: String {
     AppLocalization.localizedFormat(
       MR.strings().comic_issue_number,
-      arguments: [comic.metadata.issueNumber]
+      arguments: [comic.metadata.issueNumber],
     )
   }
 
@@ -50,7 +50,7 @@ struct ComicListRow: View {
       comic.metadata.year > 0
         ? String(comic.metadata.year) : nil,
     ]
-    .compactMap { $0 }
+    .compactMap(\.self)
     .joined(separator: " · ")
   }
 
