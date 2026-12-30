@@ -29,13 +29,13 @@ struct CatalogSettingsView: View {
       connections: viewModel.state.connections,
       onSave: saveConnection,
       onRemoveCredentials: removeCredentials,
-      onRemoveConnection: viewModel.removeConnection
+      onRemoveConnection: viewModel.removeConnection,
     )
   }
 
   private func saveConnection(
     _ configuration: CatalogConfiguration,
-    _ credentials: CatalogCredentials?
+    _ credentials: CatalogCredentials?,
   ) {
     viewModel.saveConfiguration(configuration: configuration)
     if let credentials {

@@ -48,6 +48,7 @@ import org.comixedproject.variant.model.library.ComicBook
 fun AppShell() {
   var currentDestination by rememberSaveable { mutableStateOf(AppDestination.LIBRARY) }
   var selectedComic by remember { mutableStateOf<ComicBook?>(null) }
+  var initialLibraryLoadComplete by remember { mutableStateOf(false) }
 
   Box(modifier = Modifier.fillMaxSize()) {
     NavigationSuiteScaffold(
@@ -72,6 +73,7 @@ fun AppShell() {
           AppDestination.LIBRARY ->
             LibraryScreen(
               onComicSelected = { selectedComic = it },
+              onInitialLoadComplete = { initialLibraryLoadComplete = true },
               modifier = Modifier.padding(contentPadding),
             )
 
@@ -112,6 +114,10 @@ fun AppShell() {
         onClose = { selectedComic = null },
         modifier = Modifier.fillMaxSize(),
       )
+    }
+
+    if (!initialLibraryLoadComplete) {
+      SplashScreen(modifier = Modifier.fillMaxSize())
     }
   }
 }

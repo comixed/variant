@@ -42,9 +42,9 @@ struct ContentStateView: View {
       if let action {
         Button(
           Utils.shared.localizedString(
-            stringRes: MR.strings().action_retry
+            stringRes: MR.strings().action_retry,
           ),
-          action: action
+          action: action,
         )
         .buttonStyle(.borderedProminent)
         .padding(.top, 4)
@@ -60,7 +60,7 @@ struct ContentStateView: View {
     title: "No comics yet",
     message: "Your library is empty.",
     image: "books.vertical",
-    action: nil
+    action: nil,
   )
 }
 
@@ -69,6 +69,6 @@ struct ContentStateView: View {
     title: "Unable to load",
     message: "Check your connection and try again.",
     image: "exclamationmark.triangle",
-    action: {}
+    action: {},
   )
 }

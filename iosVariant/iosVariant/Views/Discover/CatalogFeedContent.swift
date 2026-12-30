@@ -33,7 +33,7 @@ struct CatalogFeedContent: View {
     onLinkSelected: @escaping (CatalogLink) -> Void,
     onLoadCover: @escaping (String) async -> UIImage?,
     onDownload: @escaping (CatalogPublication) -> Void,
-    downloadForPublication: @escaping (CatalogPublication) -> DownloadItem?
+    downloadForPublication: @escaping (CatalogPublication) -> DownloadItem?,
   ) {
     self.feed = feed
     self.searchQuery = searchQuery
@@ -46,7 +46,7 @@ struct CatalogFeedContent: View {
   private var filteredFeed: CatalogFeed {
     CatalogFeedSearch.shared.filter(
       feed: feed,
-      searchQuery: searchQuery
+      searchQuery: searchQuery,
     )
   }
 
@@ -66,8 +66,8 @@ struct CatalogFeedContent: View {
         LazyVStack(alignment: .leading, spacing: 8) {
           Text(
             Utils.shared.localizedString(
-              stringRes: MR.strings().catalog_browse
-            )
+              stringRes: MR.strings().catalog_browse,
+            ),
           )
           .font(.headline)
 
@@ -95,7 +95,7 @@ struct CatalogFeedContent: View {
               publication: publication,
               download: downloadForPublication(publication),
               onLoadCover: onLoadCover,
-              onDownload: { onDownload(publication) }
+              onDownload: { onDownload(publication) },
             )
           }
         }
@@ -105,8 +105,8 @@ struct CatalogFeedContent: View {
         LazyVStack(alignment: .leading, spacing: 8) {
           Text(
             Utils.shared.localizedString(
-              stringRes: MR.strings().catalog_publications
-            )
+              stringRes: MR.strings().catalog_publications,
+            ),
           )
           .font(.headline)
 
@@ -115,7 +115,7 @@ struct CatalogFeedContent: View {
               publication: publication,
               download: downloadForPublication(publication),
               onLoadCover: onLoadCover,
-              onDownload: { onDownload(publication) }
+              onDownload: { onDownload(publication) },
             )
           }
         }
@@ -126,8 +126,8 @@ struct CatalogFeedContent: View {
           Utils.shared.localizedString(
             stringRes: searchQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
               ? MR.strings().catalog_no_browseable_entries
-              : MR.strings().discover_search_no_results
-          )
+              : MR.strings().discover_search_no_results,
+          ),
         )
         .foregroundStyle(.secondary)
       }
@@ -147,14 +147,14 @@ struct CatalogFeedContent: View {
         title: "New Releases",
         relations: [],
         mediaType: nil,
-        templated: false
+        templated: false,
       ),
       CatalogLink(
         href: "https://example.com/popular",
         title: "Popular",
         relations: [],
         mediaType: nil,
-        templated: false
+        templated: false,
       ),
     ],
     groups: [
@@ -179,9 +179,9 @@ struct CatalogFeedContent: View {
             published: "2026",
             coverUrl: nil,
             subjects: [],
-            acquisitionLinks: []
+            acquisitionLinks: [],
           )
-        ]
+        ],
       )
     ],
     publications: [
@@ -201,12 +201,12 @@ struct CatalogFeedContent: View {
         published: "2025",
         coverUrl: nil,
         subjects: [],
-        acquisitionLinks: []
+        acquisitionLinks: [],
       )
     ],
     currentPage: 1,
     itemsPerPage: 20,
-    numberOfItems: 2
+    numberOfItems: 2,
   )
 
   ScrollView {
@@ -215,7 +215,7 @@ struct CatalogFeedContent: View {
       onLinkSelected: { _ in },
       onLoadCover: { _ in nil },
       onDownload: { _ in },
-      downloadForPublication: { _ in nil }
+      downloadForPublication: { _ in nil },
     )
     .padding()
   }

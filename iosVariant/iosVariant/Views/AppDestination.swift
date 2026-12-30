@@ -28,18 +28,17 @@ enum AppDestination: String, CaseIterable, Identifiable {
   var id: Self { self }
 
   var title: String {
-    let resource: StringResource
-
-    switch self {
-    case .library:
-      resource = MR.strings().destination_library
-    case .discover:
-      resource = MR.strings().destination_discover
-    case .downloads:
-      resource = MR.strings().destination_downloads
-    case .settings:
-      resource = MR.strings().destination_settings
-    }
+    let resource: StringResource =
+      switch self {
+      case .library:
+        MR.strings().destination_library
+      case .discover:
+        MR.strings().destination_discover
+      case .downloads:
+        MR.strings().destination_downloads
+      case .settings:
+        MR.strings().destination_settings
+      }
 
     return AppLocalization.localized(resource)
   }

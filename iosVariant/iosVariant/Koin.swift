@@ -27,7 +27,7 @@ final class Koin {
   static func start() {
     if instance.core == nil {
       let app = KoinIOS.shared.initialize(
-        userDefaults: UserDefaults.standard
+        userDefaults: UserDefaults.standard,
       )
       instance.core = app.koin
     }
@@ -36,8 +36,7 @@ final class Koin {
     }
   }
 
-  private init() {
-  }
+  private init() {}
 
   func get<T: AnyObject>() -> T {
     guard let core else {

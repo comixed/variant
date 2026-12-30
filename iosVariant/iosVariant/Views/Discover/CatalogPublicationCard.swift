@@ -37,7 +37,7 @@ struct CatalogPublicationCard: View {
   private var downloadedSize: String {
     ByteCountFormatter.string(
       fromByteCount: download?.downloadedBytes ?? 0,
-      countStyle: .file
+      countStyle: .file,
     )
   }
 
@@ -65,8 +65,8 @@ struct CatalogPublicationCard: View {
           MR.strings().publication_cover_accessibility,
           arguments: [
             publication.title ?? AppLocalization.localized(MR.strings().publication_untitled)
-          ]
-        )
+          ],
+        ),
       )
 
       VStack(alignment: .leading, spacing: 4) {
@@ -116,7 +116,7 @@ struct CatalogPublicationCard: View {
     case .queued:
       Label(
         AppLocalization.localized(MR.strings().publication_download_queued),
-        systemImage: "clock"
+        systemImage: "clock",
       )
       .font(.subheadline.weight(.medium))
 
@@ -124,14 +124,14 @@ struct CatalogPublicationCard: View {
       VStack(alignment: .leading, spacing: 4) {
         Label(
           AppLocalization.localized(MR.strings().publication_download_downloading),
-          systemImage: "arrow.down.circle"
+          systemImage: "arrow.down.circle",
         )
         .font(.subheadline.weight(.medium))
 
         if let totalBytes = download?.totalBytes?.int64Value, totalBytes > 0 {
           ProgressView(
             value: Double(download?.downloadedBytes ?? 0),
-            total: Double(totalBytes)
+            total: Double(totalBytes),
           )
         } else {
           ProgressView()
@@ -140,8 +140,8 @@ struct CatalogPublicationCard: View {
         Text(
           AppLocalization.localizedFormat(
             MR.strings().download_progress,
-            arguments: [downloadedSize, totalSize]
-          )
+            arguments: [downloadedSize, totalSize],
+          ),
         )
         .font(.caption)
         .foregroundStyle(.secondary)
@@ -150,7 +150,7 @@ struct CatalogPublicationCard: View {
     case .completed:
       Label(
         AppLocalization.localized(MR.strings().publication_download_downloaded),
-        systemImage: "checkmark.circle"
+        systemImage: "checkmark.circle",
       )
       .font(.subheadline.weight(.medium))
       .foregroundStyle(.green)
@@ -159,7 +159,7 @@ struct CatalogPublicationCard: View {
       VStack(alignment: .leading, spacing: 4) {
         Label(
           AppLocalization.localized(MR.strings().publication_download_failed),
-          systemImage: "exclamationmark.triangle"
+          systemImage: "exclamationmark.triangle",
         )
         .font(.subheadline.weight(.medium))
         .foregroundStyle(.red)
@@ -172,7 +172,7 @@ struct CatalogPublicationCard: View {
 
         Button(
           AppLocalization.localized(MR.strings().publication_retry_download),
-          action: onDownload
+          action: onDownload,
         )
         .buttonStyle(.borderedProminent)
       }
@@ -181,13 +181,13 @@ struct CatalogPublicationCard: View {
       VStack(alignment: .leading, spacing: 4) {
         Label(
           AppLocalization.localized(MR.strings().publication_download_cancelled),
-          systemImage: "xmark.circle"
+          systemImage: "xmark.circle",
         )
         .font(.subheadline.weight(.medium))
 
         Button(
           AppLocalization.localized(MR.strings().publication_download_again),
-          action: onDownload
+          action: onDownload,
         )
         .buttonStyle(.borderedProminent)
       }
@@ -196,7 +196,7 @@ struct CatalogPublicationCard: View {
       Button(action: onDownload) {
         Label(
           AppLocalization.localized(MR.strings().publication_download),
-          systemImage: "arrow.down.circle"
+          systemImage: "arrow.down.circle",
         )
       }
       .buttonStyle(.borderedProminent)
@@ -230,11 +230,11 @@ struct CatalogPublicationCard: View {
       published: "2026",
       coverUrl: nil,
       subjects: [],
-      acquisitionLinks: []
+      acquisitionLinks: [],
     ),
     download: nil,
     onLoadCover: { _ in nil },
-    onDownload: {}
+    onDownload: {},
   )
   .padding()
 }

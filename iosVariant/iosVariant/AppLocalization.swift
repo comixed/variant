@@ -26,24 +26,24 @@ enum AppLocalization {
 
   static func localizedFormat(
     _ resource: StringResource,
-    arguments: [CVarArg]
+    arguments: [CVarArg],
   ) -> String {
     let format = resource.bundle.localizedString(
       forKey: resource.resourceId,
       value: nil,
-      table: nil
+      table: nil,
     )
 
     let swiftFormat = format.replacingOccurrences(
       of: #"(%\d+\$)s"#,
       with: "$1@",
-      options: .regularExpression
+      options: .regularExpression,
     )
 
     return String(
       format: swiftFormat,
       locale: Locale.current,
-      arguments: arguments
+      arguments: arguments,
     )
   }
 }

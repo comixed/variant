@@ -43,8 +43,7 @@ struct ComicCoverView: View {
     .task(id: comic.path) {
       Log().debug(
         tag: "ComicCoverView",
-        message:
-          "Cover debug: \(comic.filename), pages: \(comic.pages.count)"
+        message: "Cover debug: \(comic.filename), pages: \(comic.pages.count)",
       )
 
       guard comic.pages.count > 0 else {
@@ -55,33 +54,32 @@ struct ComicCoverView: View {
       let firstPage = comic.pages[0]
       Log().debug(
         tag: "ComicCoverView",
-        message: "Cover debug: first page type: \(type(of: firstPage))"
+        message: "Cover debug: first page type: \(type(of: firstPage))",
       )
 
       guard let page = firstPage as? ComicPage else {
         Log().error(
           tag: "ComicCoverView",
-          message: "Cover debug: first page is not a ComicPage"
+          message: "Cover debug: first page is not a ComicPage",
         )
         return
       }
 
       Log().debug(
         tag: "ComicCoverView",
-        message:
-          "Cover debug: loading \(page.filename) from \(comic.path)"
+        message: "Cover debug: loading \(page.filename) from \(comic.path)",
       )
 
       do {
         guard
           let bytes = try await ArchiveAPI().loadCover(
             comicFilename: comic.path,
-            pageFilename: page.filename
+            pageFilename: page.filename,
           )
         else {
           Log().error(
             tag: "ComicCoverView",
-            message: "Cover debug: ArchiveAPI returned nil"
+            message: "Cover debug: ArchiveAPI returned nil",
           )
           return
         }
@@ -91,21 +89,20 @@ struct ComicCoverView: View {
         guard let decodedImage = bytes.toUIImage() else {
           Log().error(
             tag: "ComicCoverView",
-            message: "Cover debug: UIImage conversion failed"
+            message: "Cover debug: UIImage conversion failed",
           )
           return
         }
 
         Log().debug(
           tag: "ComicCoverView",
-          message: "Cover debug: image decoded successfully"
+          message: "Cover debug: image decoded successfully",
         )
         image = decodedImage
       } catch {
         Log().error(
           tag: "ComicCoverView",
-          message:
-            "Cover debug: load failed: \(error.localizedDescription)"
+          message: "Cover debug: load failed: \(error.localizedDescription)",
         )
       }
     }

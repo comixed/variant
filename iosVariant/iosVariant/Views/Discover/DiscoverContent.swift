@@ -37,7 +37,7 @@ struct DiscoverContent: View {
   @State private var searchQueries: [String: String] = [:]
 
   private func downloadForPublication(
-    _ publication: CatalogPublication
+    _ publication: CatalogPublication,
   ) -> DownloadItem? {
     guard let catalogID = selectedConnection?.configuration.id else {
       return nil
@@ -74,12 +74,12 @@ struct DiscoverContent: View {
       let publicationAcquisitionHrefs = Set(
         publication.acquisitionLinks
           .map { $0.href.trimmingCharacters(in: .whitespacesAndNewlines) }
-          .filter { !$0.isEmpty }
+          .filter { !$0.isEmpty },
       )
       let downloadAcquisitionHrefs = Set(
         download.publication.acquisitionLinks
           .map { $0.href.trimmingCharacters(in: .whitespacesAndNewlines) }
-          .filter { !$0.isEmpty }
+          .filter { !$0.isEmpty },
       )
 
       return !publicationAcquisitionHrefs.isDisjoint(with: downloadAcquisitionHrefs)
@@ -95,15 +95,15 @@ struct DiscoverContent: View {
           }
           .accessibilityLabel(
             Utils.shared.localizedString(
-              stringRes: MR.strings().discover_go_back
-            )
+              stringRes: MR.strings().discover_go_back,
+            ),
           )
         }
 
         Text(
           Utils.shared.localizedString(
-            stringRes: MR.strings().discover_title
-          )
+            stringRes: MR.strings().discover_title,
+          ),
         )
         .font(.largeTitle)
         .fontWeight(.semibold)
@@ -117,8 +117,8 @@ struct DiscoverContent: View {
           .disabled(state.isLoading)
           .accessibilityLabel(
             Utils.shared.localizedString(
-              stringRes: MR.strings().discover_refresh_catalog
-            )
+              stringRes: MR.strings().discover_refresh_catalog,
+            ),
           )
         }
       }
@@ -127,22 +127,22 @@ struct DiscoverContent: View {
       if connections.isEmpty {
         ContentUnavailableView(
           Utils.shared.localizedString(
-            stringRes: MR.strings().discover_no_catalogs
+            stringRes: MR.strings().discover_no_catalogs,
           ),
           systemImage: "books.vertical",
           description: Text(
             Utils.shared.localizedString(
-              stringRes: MR.strings().discover_add_catalog_description
-            )
-          )
+              stringRes: MR.strings().discover_add_catalog_description,
+            ),
+          ),
         )
         .padding()
       } else {
         VStack(alignment: .leading, spacing: 8) {
           Text(
             Utils.shared.localizedString(
-              stringRes: MR.strings().discover_catalog_label
-            )
+              stringRes: MR.strings().discover_catalog_label,
+            ),
           )
           .font(.subheadline)
           .foregroundStyle(.secondary)
@@ -158,8 +158,8 @@ struct DiscoverContent: View {
               Text(
                 selectedConnection?.configuration.name
                   ?? Utils.shared.localizedString(
-                    stringRes: MR.strings().discover_select_catalog
-                  )
+                    stringRes: MR.strings().discover_select_catalog,
+                  ),
               )
               Spacer()
               Image(systemName: "chevron.down")
@@ -181,9 +181,9 @@ struct DiscoverContent: View {
 
             Button(
               Utils.shared.localizedString(
-                stringRes: MR.strings().discover_view_downloads
+                stringRes: MR.strings().discover_view_downloads,
               ),
-              action: onViewDownloads
+              action: onViewDownloads,
             )
             .buttonStyle(.bordered)
           }
@@ -206,18 +206,18 @@ struct DiscoverContent: View {
           ContentUnavailableView {
             Label(
               Utils.shared.localizedString(
-                stringRes: MR.strings().discover_unable_to_load_catalog
+                stringRes: MR.strings().discover_unable_to_load_catalog,
               ),
-              systemImage: "exclamationmark.triangle"
+              systemImage: "exclamationmark.triangle",
             )
           } description: {
             Text(error)
           } actions: {
             Button(
               Utils.shared.localizedString(
-                stringRes: MR.strings().discover_retry
+                stringRes: MR.strings().discover_retry,
               ),
-              action: onRefresh
+              action: onRefresh,
             )
             .buttonStyle(.borderedProminent)
           }
@@ -239,11 +239,11 @@ struct DiscoverContent: View {
           let searchKey =
             "\(selectedConnection?.configuration.id ?? "")|\(state.currentUrl ?? feed.href)"
           let searchPlaceholder = Utils.shared.localizedString(
-            stringRes: MR.strings().discover_search_placeholder
+            stringRes: MR.strings().discover_search_placeholder,
           )
           let searchBinding = Binding(
             get: { searchQueries[searchKey, default: ""] },
-            set: { searchQueries[searchKey] = $0 }
+            set: { searchQueries[searchKey] = $0 },
           )
 
           TextField(searchPlaceholder, text: searchBinding)
@@ -258,7 +258,7 @@ struct DiscoverContent: View {
               onLinkSelected: onLinkSelected,
               onLoadCover: onLoadCover,
               onDownload: onDownload,
-              downloadForPublication: downloadForPublication
+              downloadForPublication: downloadForPublication,
             )
             .padding(.horizontal)
             .padding(.bottom)
@@ -267,8 +267,8 @@ struct DiscoverContent: View {
           Spacer()
           Text(
             Utils.shared.localizedString(
-              stringRes: MR.strings().discover_choose_catalog
-            )
+              stringRes: MR.strings().discover_choose_catalog,
+            ),
           )
           .foregroundStyle(.secondary)
           Spacer()
@@ -288,7 +288,7 @@ struct DiscoverContent: View {
       feed: nil,
       history: [],
       isLoading: false,
-      error: nil
+      error: nil,
     ),
     downloads: [],
     downloadConfirmation: nil,
@@ -299,7 +299,7 @@ struct DiscoverContent: View {
     onBack: {},
     onLoadCover: { _ in nil },
     onDownload: { _ in },
-    downloadError: nil
+    downloadError: nil,
   )
 }
 
@@ -308,9 +308,9 @@ struct DiscoverContent: View {
     configuration: CatalogConfiguration(
       id: "preview-catalog",
       name: "Example Comics",
-      rootUrl: "https://example.com/opds"
+      rootUrl: "https://example.com/opds",
     ),
-    credentials: nil
+    credentials: nil,
   )
 
   return DiscoverContent(
@@ -328,25 +328,25 @@ struct DiscoverContent: View {
             title: "New Releases",
             relations: [],
             mediaType: nil,
-            templated: false
+            templated: false,
           ),
           CatalogLink(
             href: "https://example.com/popular",
             title: "Popular",
             relations: [],
             mediaType: nil,
-            templated: false
+            templated: false,
           ),
         ],
         groups: [],
         publications: [],
         currentPage: nil,
         itemsPerPage: nil,
-        numberOfItems: nil
+        numberOfItems: nil,
       ),
       history: [],
       isLoading: false,
-      error: nil
+      error: nil,
     ),
     downloads: [],
     downloadConfirmation: nil,
@@ -357,6 +357,6 @@ struct DiscoverContent: View {
     onBack: {},
     onLoadCover: { _ in nil },
     onDownload: { _ in },
-    downloadError: nil
+    downloadError: nil,
   )
 }

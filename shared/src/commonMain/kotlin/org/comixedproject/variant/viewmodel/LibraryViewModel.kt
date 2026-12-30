@@ -21,13 +21,11 @@ package org.comixedproject.variant.viewmodel
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutinesState
 import com.rickclephas.kmp.observableviewmodel.MutableStateFlow
 import com.rickclephas.kmp.observableviewmodel.ViewModel
-import com.rickclephas.kmp.observableviewmodel.coroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -54,8 +52,8 @@ class LibraryViewModel(private val libraryStorage: LibraryStorage) : ViewModel()
 
   @NativeCoroutinesState val error: StateFlow<String?> = _error.asStateFlow()
 
-  fun refresh() {
-    viewModelScope.coroutineScope.launch(Dispatchers.Main) { loadLibraryContents() }
+  suspend fun refresh() {
+    loadLibraryContents()
   }
 
   /**

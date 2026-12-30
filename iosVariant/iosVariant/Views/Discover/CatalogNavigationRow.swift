@@ -47,8 +47,8 @@ struct CatalogNavigationRow: View {
       title: "New Releases",
       relations: [],
       mediaType: nil,
-      templated: false
+      templated: false,
     ),
-    action: {}
+    action: {},
   )
 }

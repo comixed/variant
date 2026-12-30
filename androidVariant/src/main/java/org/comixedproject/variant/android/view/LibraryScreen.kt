@@ -21,29 +21,47 @@ package org.comixedproject.variant.android.view
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.model.library.ComicBook
 import org.comixedproject.variant.viewmodel.LibraryViewModel
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun LibraryScreen(onComicSelected: (ComicBook) -> Unit = {}, modifier: Modifier = Modifier) {
+fun LibraryScreen(
+  onComicSelected: (ComicBook) -> Unit = {},
+  onInitialLoadComplete: () -> Unit = {},
+  modifier: Modifier = Modifier,
+) {
   val viewModel: LibraryViewModel = koinViewModel()
 
   val comics by viewModel.comicBookList.collectAsStateWithLifecycle()
   val loading by viewModel.loading.collectAsStateWithLifecycle()
   val error by viewModel.error.collectAsStateWithLifecycle()
+  val coroutineScope = rememberCoroutineScope()
 
-  LaunchedEffect(viewModel) { viewModel.refresh() }
+  LaunchedEffect(viewModel) {
+    android.util.Log.d("VariantSplash", "Initial library load started")
+
+    try {
+      viewModel.refresh()
+      delay(1500)
+    } finally {
+      android.util.Log.d("VariantSplash", "Initial library load completed")
+      onInitialLoadComplete()
+    }
+  }
 
   LibraryContent(
     comics = comics,
     loading = loading,
     error = error,
-    onRefresh = viewModel::refresh,
+    onRefresh = { coroutineScope.launch { viewModel.refresh() } },
     onComicSelected = onComicSelected,
     onDeleteComics = viewModel::deleteComicArchives,
     modifier = modifier,

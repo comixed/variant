@@ -33,7 +33,7 @@ struct DownloadsView: View {
       onRefresh: viewModel.refresh,
       onStart: viewModel.start,
       onCancel: viewModel.cancel,
-      onRemove: viewModel.remove
+      onRemove: viewModel.remove,
     )
   }
 }
@@ -44,6 +44,6 @@ struct DownloadsView: View {
     onRefresh: {},
     onStart: { _ in },
     onCancel: { _ in },
-    onRemove: { _ in }
+    onRemove: { _ in },
   )
 }
