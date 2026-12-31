@@ -311,6 +311,7 @@ struct HomeView: View {
   @State private var showingDeleteConfirmation = false
   @State private var libraryDeletionError: String?
   @State private var isInitialLoadComplete = false
+  @State private var isSplashAnimationComplete = false
 
   private let groupingRepository: LibraryGroupingRepository
 
@@ -437,7 +438,7 @@ struct HomeView: View {
 
   var body: some View {
     Group {
-      if isInitialLoadComplete {
+      if isInitialLoadComplete && isSplashAnimationComplete {
         ZStack {
           NavigationSplitView {
             List(selection: $selection) {
@@ -469,16 +470,14 @@ struct HomeView: View {
           }
         }
       } else {
-        Image(
-          MR.images().variant_splash.assetImageName,
-          bundle: MR.images().variant_splash.bundle,
-        )
-        .resizable()
-        .scaledToFill()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .clipped()
+        AnimatedSplashView {
+          isSplashAnimationComplete = true
+        }
         .ignoresSafeArea()
       }
+    }
+    .task {
+      await performInitialLoad()
     }
     .task {
       await performInitialLoad()
