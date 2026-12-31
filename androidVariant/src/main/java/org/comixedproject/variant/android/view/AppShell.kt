@@ -49,6 +49,7 @@ fun AppShell() {
   var currentDestination by rememberSaveable { mutableStateOf(AppDestination.LIBRARY) }
   var selectedComic by remember { mutableStateOf<ComicBook?>(null) }
   var initialLibraryLoadComplete by remember { mutableStateOf(false) }
+  var splashAnimationComplete by rememberSaveable { mutableStateOf(false) }
 
   Box(modifier = Modifier.fillMaxSize()) {
     NavigationSuiteScaffold(
@@ -116,8 +117,11 @@ fun AppShell() {
       )
     }
 
-    if (!initialLibraryLoadComplete) {
-      SplashScreen(modifier = Modifier.fillMaxSize())
+    if (!initialLibraryLoadComplete || !splashAnimationComplete) {
+      SplashScreen(
+        modifier = Modifier.fillMaxSize(),
+        onAnimationFinished = { splashAnimationComplete = true },
+      )
     }
   }
 }
