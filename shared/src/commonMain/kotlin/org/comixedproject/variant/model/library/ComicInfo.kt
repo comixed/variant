@@ -34,6 +34,22 @@ data class ComicInfo(
   @XmlSerialName(value = "Notes") val notes: ComicInfoElement = ComicInfoElement(),
   @XmlSerialName(value = "Year") val year: ComicInfoElement = ComicInfoElement(),
   @XmlSerialName(value = "Month") val month: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "Day") val day: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "Characters") val characters: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "Teams") val teams: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "Locations") val locations: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "StoryArc") val storyArc: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "StoryArcNumber")
+  val storyArcNumber: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "SeriesGroup") val seriesGroup: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "Writer") val writer: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "Penciller") val penciller: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "Inker") val inker: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "Colorist") val colorist: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "Letterer") val letterer: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "CoverArtist") val coverArtist: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "Editor") val editor: ComicInfoElement = ComicInfoElement(),
+  @XmlSerialName(value = "Translator") val translator: ComicInfoElement = ComicInfoElement(),
 )
 
 @Serializable data class ComicInfoElement(@XmlValue val value: String = "")

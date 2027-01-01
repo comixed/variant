@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material.icons.outlined.ViewList
@@ -50,6 +51,7 @@ import dev.icerock.moko.resources.compose.stringResource
 import org.comixedproject.variant.android.VariantTheme
 import org.comixedproject.variant.model.library.LibraryGrouping
 import org.comixedproject.variant.resources.MR
+import org.comixedproject.variant.resources.comic_metadata_action
 import org.comixedproject.variant.resources.library_group
 import org.comixedproject.variant.resources.library_group_cover_year
 import org.comixedproject.variant.resources.library_group_publisher
@@ -75,6 +77,7 @@ fun LibraryToolbar(
   selectedCount: Int? = null,
   onCancelSelection: () -> Unit = {},
   onDeleteSelected: () -> Unit = {},
+  onShowMetadata: () -> Unit = {},
 ) {
   var groupingMenuExpanded by remember { mutableStateOf(false) }
 
@@ -93,6 +96,15 @@ fun LibraryToolbar(
       )
 
       Spacer(modifier = Modifier.weight(1f))
+
+      if (selectedCount == 1) {
+        IconButton(onClick = onShowMetadata) {
+          Icon(
+            imageVector = Icons.Outlined.Info,
+            contentDescription = stringResource(MR.strings.comic_metadata_action),
+          )
+        }
+      }
 
       IconButton(onClick = onDeleteSelected) {
         Icon(
