@@ -29,4 +29,12 @@ data class ComicBookMetadata(
   var summary: String = "",
   var year: Int = 0,
   var month: Int = 0,
+  var day: Int = 0,
+  var characters: List<String> = emptyList(),
+  var teams: List<String> = emptyList(),
+  var locations: List<String> = emptyList(),
+  var stories: List<String> = emptyList(),
+  var storyArcNumber: String = "",
+  var seriesGroup: String = "",
+  var credits: ComicBookCredits = ComicBookCredits(),
 )

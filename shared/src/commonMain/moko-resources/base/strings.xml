@@ -39,6 +39,35 @@
     <string name="library_delete_confirm">Delete</string>
     <string name="library_delete_cancel">Cancel</string>
 
+    <!-- Comic metadata -->
+    <string name="comic_metadata_action">View metadata</string>
+    <string name="comic_metadata_publication">Publication</string>
+    <string name="comic_metadata_story">Story</string>
+    <string name="comic_metadata_credits">Credits</string>
+    <string name="comic_metadata_close">Close</string>
+    <string name="comic_metadata_unavailable">Not available</string>
+    <string name="comic_metadata_publisher">Publisher</string>
+    <string name="comic_metadata_series">Series</string>
+    <string name="comic_metadata_volume">Volume</string>
+    <string name="comic_metadata_issue">Issue</string>
+    <string name="comic_metadata_cover_date">Cover date</string>
+    <string name="comic_metadata_filename">Filename</string>
+    <string name="comic_metadata_title">Title</string>
+    <string name="comic_metadata_description">Description</string>
+    <string name="comic_metadata_characters">Characters</string>
+    <string name="comic_metadata_teams">Teams</string>
+    <string name="comic_metadata_locations">Locations</string>
+    <string name="comic_metadata_stories">Stories</string>
+    <string name="comic_metadata_writer">Writer</string>
+    <string name="comic_metadata_penciller">Penciller</string>
+    <string name="comic_metadata_inker">Inker</string>
+    <string name="comic_metadata_colorist">Colorist</string>
+    <string name="comic_metadata_letterer">Letterer</string>
+    <string name="comic_metadata_cover_artist">Cover artist</string>
+    <string name="comic_metadata_editor">Editor</string>
+    <string name="comic_metadata_translator">Translator</string>
+
+
     <!-- Discover -->
     <string name="discover_title">Discover</string>
     <string name="discover_description">Browse and explore your connected catalogs.</string>

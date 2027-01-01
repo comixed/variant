@@ -297,6 +297,65 @@ private final class LibraryStore: ObservableObject {
   }
 }
 
+private struct ComicSelectionOverlay: ViewModifier {
+  let isSelected: Bool
+
+  func body(content: Content) -> some View {
+    content
+      .overlay(alignment: .topTrailing) {
+        selectionIndicator
+      }
+      .overlay {
+        selectionBorder
+      }
+  }
+
+  @ViewBuilder
+  private var selectionIndicator: some View {
+    if isSelected {
+      Image(systemName: "checkmark.circle.fill")
+        .font(.title2)
+        .foregroundStyle(.tint)
+        .padding(8)
+    }
+  }
+
+  @ViewBuilder
+  private var selectionBorder: some View {
+    if isSelected {
+      RoundedRectangle(cornerRadius: 12)
+        .stroke(.tint, lineWidth: 3)
+    }
+  }
+}
+
+private struct LibraryComicGridItem: View {
+  let comic: ComicBook
+  let isSelected: Bool
+  let onTap: () -> Void
+  let onLongPress: () -> Void
+
+  var body: some View {
+    ComicGridCard(comic: comic)
+      .contentShape(Rectangle())
+      .modifier(
+        ComicSelectionOverlay(
+          isSelected: isSelected,
+        ),
+      )
+      .onTapGesture(perform: onTap)
+      .onLongPressGesture(perform: onLongPress)
+  }
+}
+
+private struct MetadataSheetItem: Identifiable {
+  let comic: ComicBook
+
+  var id: String {
+    comic.path
+  }
+}
+
 struct HomeView: View {
   @StateObject private var library: LibraryStore
   @StateViewModel private var downloadsViewModel: DownloadsViewModel =
@@ -308,6 +367,7 @@ struct HomeView: View {
   @State private var expandedGroups: [String: Bool] = [:]
   @State private var selectedComic: ComicBook?
   @State private var selectedComicPaths: Set<String> = []
+  @State private var metadataComic: MetadataSheetItem?
   @State private var showingDeleteConfirmation = false
   @State private var libraryDeletionError: String?
   @State private var isInitialLoadComplete = false
@@ -479,9 +539,6 @@ struct HomeView: View {
     .task {
       await performInitialLoad()
     }
-    .task {
-      await performInitialLoad()
-    }
   }
 
   @ViewBuilder
@@ -567,36 +624,16 @@ struct HomeView: View {
               Section {
                 if isGroupExpanded(group.title) {
                   ForEach(group.comics, id: \.path) { comic in
-                    ComicGridCard(comic: comic)
-                      .contentShape(Rectangle())
-                      .overlay(alignment: .topTrailing) {
-                        if selectedComicPaths.contains(
-                          comic.path,
-                        ) {
-                          Image(
-                            systemName: "checkmark.circle.fill",
-                          )
-                          .font(.title2)
-                          .foregroundStyle(.tint)
-                          .padding(8)
-                        }
-                      }
-                      .overlay {
-                        if selectedComicPaths.contains(
-                          comic.path,
-                        ) {
-                          RoundedRectangle(
-                            cornerRadius: 12,
-                          )
-                          .stroke(.tint, lineWidth: 3)
-                        }
-                      }
-                      .onTapGesture {
+                    LibraryComicGridItem(
+                      comic: comic,
+                      isSelected: selectedComicPaths.contains(comic.path),
+                      onTap: {
                         handleComicTap(comic)
-                      }
-                      .onLongPressGesture {
+                      },
+                      onLongPress: {
                         handleComicLongPress(comic)
-                      }
+                      },
+                    )
                   }
                 }
               } header: {
@@ -696,6 +733,23 @@ struct HomeView: View {
           }
 
           Text("\(selectedComicPaths.count) selected")
+
+          if selectedComicPaths.count == 1 {
+            Button {
+              if let comic = library.comics.first(where: {
+                selectedComicPaths.contains($0.path)
+              }) {
+                metadataComic = MetadataSheetItem(comic: comic)
+              }
+            } label: {
+              Image(systemName: "info.circle")
+            }
+            .accessibilityLabel(
+              AppLocalization.localized(
+                MR.strings().comic_metadata_action,
+              ),
+            )
+          }
 
           Button(role: .destructive) {
             showingDeleteConfirmation = true
@@ -802,6 +856,9 @@ struct HomeView: View {
       }
     } message: {
       Text(libraryDeletionError ?? "")
+    }
+    .sheet(item: $metadataComic) { item in
+      ComicMetadataView(comic: item.comic)
     }
   }
 }

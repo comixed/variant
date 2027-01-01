@@ -41,6 +41,7 @@ import dev.icerock.moko.resources.compose.stringResource
 import kotlinx.coroutines.launch
 import org.comixedproject.variant.android.COMIC_BOOK_LIST
 import org.comixedproject.variant.android.VariantTheme
+import org.comixedproject.variant.android.view.metadata.ComicMetadataDialog
 import org.comixedproject.variant.model.library.ComicBook
 import org.comixedproject.variant.model.library.LibraryGroupingRepository
 import org.comixedproject.variant.model.library.LibraryLayoutPreference
@@ -65,6 +66,7 @@ fun LibraryContent(
   val coroutineScope = rememberCoroutineScope()
   val selectedPaths = remember { mutableStateListOf<String>() }
   var confirmDelete by remember { mutableStateOf(false) }
+  var metadataComic by remember { mutableStateOf<ComicBook?>(null) }
 
   var gridLayout by remember {
     mutableStateOf(groupingRepository.getLayout() == LibraryLayoutPreference.GRID)
@@ -122,6 +124,11 @@ fun LibraryContent(
       selectedCount = selectedPaths.size.takeIf { it > 0 },
       onCancelSelection = { selectedPaths.clear() },
       onDeleteSelected = { confirmDelete = true },
+      onShowMetadata = {
+        if (selectedPaths.size == 1) {
+          metadataComic = comics.firstOrNull { it.path == selectedPaths.single() }
+        }
+      },
     )
 
     LibraryContentState(
@@ -180,6 +187,10 @@ fun LibraryContent(
         )
       }
     }
+  }
+
+  if (metadataComic != null) {
+    ComicMetadataDialog(comic = metadataComic!!, onDismiss = { metadataComic = null })
   }
 
   if (confirmDelete) {

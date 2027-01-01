@@ -71,5 +71,7 @@ dependencies {
 
   debugImplementation(libs.compose.ui.tooling)
 
+  testImplementation("junit:junit:4.13.2")
+
   coreLibraryDesugaring(libs.desugar.jdk.libs)
 }

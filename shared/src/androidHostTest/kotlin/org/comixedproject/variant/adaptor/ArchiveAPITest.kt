@@ -27,6 +27,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
+import org.comixedproject.variant.model.library.ComicBookMetadata
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -46,16 +47,81 @@ class ArchiveAPITest {
         comicBook.pages.map { it.filename },
       )
 
-      assertEquals("Test Title", comicBook.metadata.title)
-      assertEquals("Test Series", comicBook.metadata.series)
-      assertEquals("Test Publisher", comicBook.metadata.publisher)
-      assertEquals("2011", comicBook.metadata.volume)
-      assertEquals("24", comicBook.metadata.issueNumber)
-      assertEquals("Test summary <em>inner tag</em>", comicBook.metadata.summary)
-      assertEquals("Test notes", comicBook.metadata.notes)
-      assertEquals(2013, comicBook.metadata.year)
-      assertEquals(12, comicBook.metadata.month)
+      val metadata = comicBook.metadata
+
+      assertEquals("Test Title", metadata.title)
+      assertEquals("Test Series", metadata.series)
+      assertEquals("Test Publisher", metadata.publisher)
+      assertEquals("2011", metadata.volume)
+      assertEquals("24", metadata.issueNumber)
+      assertEquals("Test summary <em>inner tag</em>", metadata.summary)
+      assertEquals("Test notes", metadata.notes)
+      assertEquals(2013, metadata.year)
+      assertEquals(12, metadata.month)
+      assertEquals(0, metadata.day)
+
+      assertEquals(listOf("Character1", "Character2"), metadata.characters)
+      assertEquals(listOf("Test Team 1", "Test Team 2"), metadata.teams)
+      assertEquals(listOf("Test Location 1", "Test Location 2"), metadata.locations)
+
+      assertEquals(listOf("Test Writer1", "Test Writer2"), metadata.credits.writer)
+      assertEquals(listOf("Test Penciller1", "Test Penciller2"), metadata.credits.penciller)
+      assertEquals(listOf("Test Inker1", "Test Inker2"), metadata.credits.inker)
+      assertEquals(listOf("Test Colorist1", "Test Colorist2"), metadata.credits.colorist)
+      assertEquals(listOf("Test Letterer1", "Test Letterer2"), metadata.credits.letterer)
+      assertEquals(listOf("Test CoverArtist1", "Test CoverArtist2"), metadata.credits.coverArtist)
+      assertEquals(listOf("Test Editor1", "Test Editor2"), metadata.credits.editor)
+      assertTrue(metadata.credits.translator.isEmpty())
     }
+
+  @Test
+  fun `load metadata extracts story arc and complete publication date`() {
+    val metadata = ComicBookMetadata()
+
+    MetadataAPI.loadMetadata(
+      metadata,
+      """
+      <?xml version="1.0"?>
+      <ComicInfo>
+        <Year>2024</Year>
+        <Month>6</Month>
+        <Day>15</Day>
+        <StoryArc>First Story, Second Story</StoryArc>
+        <StoryArcNumber>3</StoryArcNumber>
+        <SeriesGroup>Test Series Group</SeriesGroup>
+        <Translator>Translator One, Translator Two</Translator>
+      </ComicInfo>
+      """
+        .trimIndent(),
+    )
+
+    assertEquals(2024, metadata.year)
+    assertEquals(6, metadata.month)
+    assertEquals(15, metadata.day)
+    assertEquals(listOf("First Story", "Second Story"), metadata.stories)
+    assertEquals("3", metadata.storyArcNumber)
+    assertEquals("Test Series Group", metadata.seriesGroup)
+    assertEquals(listOf("Translator One", "Translator Two"), metadata.credits.translator)
+  }
+
+  @Test
+  fun `load metadata ignores empty contributor names`() {
+    val metadata = ComicBookMetadata()
+
+    MetadataAPI.loadMetadata(
+      metadata,
+      """
+      <ComicInfo>
+        <Writer> Writer One , , Writer Two, </Writer>
+        <Characters>Character One, , Character Two</Characters>
+      </ComicInfo>
+      """
+        .trimIndent(),
+    )
+
+    assertEquals(listOf("Writer One", "Writer Two"), metadata.credits.writer)
+    assertEquals(listOf("Character One", "Character Two"), metadata.characters)
+  }
 
   @Test
   fun `load page reads image bytes from archive`() = runTest {
