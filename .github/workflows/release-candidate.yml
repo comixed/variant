@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-candidate-${{ github.ref }}
+  group: variant-release
   cancel-in-progress: false
 
 jobs:
@@ -50,18 +50,6 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v7
 
-      - name: Fetch Android build reservations
-        run: git fetch --force --tags origin
-
-      - name: Reserve Android build number
-        id: android-build
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BUILD_VERSION: ${{ needs.determine.outputs.base_version }}
-        run: |
-          bash .github/scripts/reserve-android-build-number.sh "$BUILD_VERSION"
-
       - name: Set up Java
         uses: actions/setup-java@v6
         with:
@@ -99,8 +87,9 @@ jobs:
       - name: Build Android APK
         shell: bash
         env:
+          BASE_VERSION: ${{ needs.determine.outputs.base_version }}
+          BUILD_NUMBER: ${{ needs.determine.outputs.build_number }}
           BUILD_VERSION: ${{ needs.determine.outputs.version }}
-          ANDROID_VERSION_CODE: ${{ steps.android-build.outputs.android_version_code }}
           ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/variant-release.jks
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -109,6 +98,34 @@ jobs:
           : "${ANDROID_KEYSTORE_PASSWORD:?Missing ANDROID_KEYSTORE_PASSWORD secret}"
           : "${ANDROID_KEY_ALIAS:?Missing ANDROID_KEY_ALIAS secret}"
           : "${ANDROID_KEY_PASSWORD:?Missing ANDROID_KEY_PASSWORD secret}"
+
+          IFS=. read -r MAJOR MINOR PATCH <<< "$BASE_VERSION"
+
+          if [[ ! "$MAJOR" =~ ^[0-9]+$ ||
+                ! "$MINOR" =~ ^[0-9]+$ ||
+                ! "$PATCH" =~ ^[0-9]+$ ||
+                ! "$BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Invalid version or build sequence." >&2
+            exit 1
+          fi
+
+          if (( MAJOR > 20 || MINOR > 99 || PATCH > 99 ||
+                BUILD_NUMBER > 9998 )); then
+            echo "Version components exceed the Android versionCode scheme." >&2
+            exit 1
+          fi
+
+          ANDROID_VERSION_CODE=$(( \
+            MAJOR * 100000000 + \
+            MINOR * 1000000 + \
+            PATCH * 10000 + \
+            BUILD_NUMBER \
+          ))
+
+          if (( ANDROID_VERSION_CODE > 2100000000 )); then
+            echo "Android versionCode exceeds Android's maximum." >&2
+            exit 1
+          fi
 
           ./gradlew \
             --no-daemon \
@@ -154,18 +171,6 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v7
 
-      - name: Fetch iOS build reservations
-        run: git fetch --force --tags origin
-
-      - name: Reserve iOS build number
-        id: ios-build
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BUILD_VERSION: ${{ needs.determine.outputs.base_version }}
-        run: |
-          bash .github/scripts/reserve-ios-build-number.sh "$BUILD_VERSION"
-
       - name: Select Xcode 27.2
         shell: bash
         run: |
@@ -192,7 +197,7 @@ jobs:
         shell: bash
         env:
           BASE_VERSION: ${{ needs.determine.outputs.base_version }}
-          BUILD_NUMBER: ${{ steps.ios-build.outputs.ios_build_number }}
+          BUILD_NUMBER: ${{ needs.determine.outputs.build_number }}
         run: |
           xcodebuild \
             -project iosVariant/Variant.xcodeproj \

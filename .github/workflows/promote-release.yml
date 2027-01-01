@@ -13,7 +13,7 @@ permissions:
   pull-requests: write
 
 concurrency:
-  group: promote-release
+  group: variant-release
   cancel-in-progress: false
 
 jobs:
@@ -27,6 +27,7 @@ jobs:
       branch: ${{ steps.candidate.outputs.branch }}
       sha: ${{ steps.candidate.outputs.sha }}
       android_version_code: ${{ steps.candidate.outputs.android_version_code }}
+      ios_build_number: ${{ steps.candidate.outputs.ios_build_number }}
       already_published: ${{ steps.candidate.outputs.already_published }}
 
     steps:
@@ -79,6 +80,7 @@ jobs:
           BRANCH="release/v${MAJOR}"
           STABLE_TAG="v${VERSION}"
           ALREADY_PUBLISHED=false
+          IOS_BUILD_NUMBER=
 
           if ! git rev-parse -q --verify "refs/tags/${RC_TAG}" >/dev/null; then
             echo "::error::Release candidate tag ${RC_TAG} does not exist."
@@ -167,12 +169,94 @@ jobs:
             exit 1
           fi
 
+          # For a new stable release, derive the iOS build number from
+          # the actual selected RC app rather than its tag suffix.
+          if [[ "$ALREADY_PUBLISHED" != "true" ]]; then
+            RC_ASSET_NAME="Variant-ios-simulator-${RC_TAG#v}.zip"
+            RC_ASSET_DIR="$RUNNER_TEMP/rc-assets"
+
+            mkdir -p "$RC_ASSET_DIR"
+
+            gh release download "$RC_TAG" \
+              --pattern "$RC_ASSET_NAME" \
+              --dir "$RC_ASSET_DIR"
+
+            RC_ASSET="$RC_ASSET_DIR/$RC_ASSET_NAME"
+
+            if [[ ! -s "$RC_ASSET" ]]; then
+              echo "::error::Could not download iOS release candidate asset: ${RC_ASSET_NAME}"
+              exit 1
+            fi
+
+            IOS_BUILD_NUMBER=$(
+              python3 - "$RC_ASSET" <<'PY'
+          import plistlib
+          import re
+          import sys
+          import zipfile
+
+          archive_path = sys.argv[1]
+
+          try:
+              with zipfile.ZipFile(archive_path) as archive:
+                  matches = [
+                      name
+                      for name in archive.namelist()
+                      if name.endswith("Variant.app/Info.plist")
+                  ]
+
+                  if len(matches) != 1:
+                      raise ValueError(
+                          "Expected exactly one Variant.app/Info.plist "
+                          f"in the RC archive; found {len(matches)}."
+                      )
+
+                  info = plistlib.loads(archive.read(matches[0]))
+
+          except (OSError, zipfile.BadZipFile, plistlib.InvalidFileException) as error:
+              raise SystemExit(f"Could not read RC iOS app Info.plist: {error}")
+
+          raw_build_number = info.get("CFBundleVersion")
+
+          if isinstance(raw_build_number, bool) or not isinstance(
+              raw_build_number, (str, int)
+          ):
+              raise SystemExit("RC app has no valid CFBundleVersion.")
+
+          build_number = str(raw_build_number)
+
+          if not re.fullmatch(r"[0-9]+", build_number):
+              raise SystemExit(
+                  f"RC CFBundleVersion is not an integer: {build_number}"
+              )
+
+          current_number = int(build_number)
+
+          if current_number < 1:
+              raise SystemExit(
+                  f"RC CFBundleVersion must be positive: {current_number}"
+              )
+
+          print(current_number + 1)
+          PY
+            )
+
+            if [[ ! "$IOS_BUILD_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+              echo "::error::Could not determine the next iOS build number."
+              exit 1
+            fi
+
+            echo "Selected RC iOS build number: $((IOS_BUILD_NUMBER - 1))"
+            echo "Next stable iOS build number: ${IOS_BUILD_NUMBER}"
+          fi
+
           {
             echo "version=${VERSION}"
             echo "major=${MAJOR}"
             echo "branch=${BRANCH}"
             echo "sha=${SHA}"
             echo "android_version_code=${ANDROID_VERSION_CODE}"
+            echo "ios_build_number=${IOS_BUILD_NUMBER}"
             echo "already_published=${ALREADY_PUBLISHED}"
           } >> "$GITHUB_OUTPUT"
 
@@ -275,21 +359,6 @@ jobs:
         with:
           ref: ${{ needs.validate.outputs.sha }}
 
-      - name: Fetch iOS build reservations
-        run: git fetch --force --tags origin
-
-      - name: Reserve iOS build number
-        id: ios-build
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BASE_VERSION: ${{ needs.validate.outputs.version }}
-          CANDIDATE_SHA: ${{ needs.validate.outputs.sha }}
-        run: |
-          bash .github/scripts/reserve-ios-build-number.sh \
-            "$BASE_VERSION" \
-            "$CANDIDATE_SHA"
-
       - name: Select Xcode 27.2
         shell: bash
         run: |
@@ -314,7 +383,7 @@ jobs:
         shell: bash
         env:
           BASE_VERSION: ${{ needs.validate.outputs.version }}
-          BUILD_NUMBER: ${{ steps.ios-build.outputs.ios_build_number }}
+          BUILD_NUMBER: ${{ needs.validate.outputs.ios_build_number }}
         run: |
           xcodebuild \
             -project iosVariant/Variant.xcodeproj \

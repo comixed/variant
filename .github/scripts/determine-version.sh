@@ -25,6 +25,55 @@ read_build_version() {
     gradle.properties
 }
 
+next_build_number() {
+  local version="$1"
+  local escaped_version="${version//./\\.}"
+  local tag
+  local number
+  local highest_number=0
+
+  # Include both release-tag families and the historical platform
+  # reservation tags. The latter provide the migration baseline only.
+  while IFS= read -r tag; do
+    if [[ "$tag" =~ ^v${escaped_version}-(nightly|rc)\.([0-9]+)$ ]]; then
+      number="${BASH_REMATCH[2]}"
+    elif [[ "$tag" =~ ^(android|ios)-build-v${escaped_version}-([0-9]+)$ ]]; then
+      number="${BASH_REMATCH[2]}"
+    else
+      continue
+    fi
+
+    if (( ${#number} > 4 )); then
+      echo "Existing build sequence is too large: $tag" >&2
+      exit 1
+    fi
+
+    number=$((10#$number))
+
+    if (( number > 9998 )); then
+      echo "Existing prerelease sequence is out of range: $tag" >&2
+      exit 1
+    fi
+
+    if (( number > highest_number )); then
+      highest_number="$number"
+    fi
+  done < <(
+    git tag --list \
+      "v${version}-nightly.*" \
+      "v${version}-rc.*" \
+      "android-build-v${version}-*" \
+      "ios-build-v${version}-*"
+  )
+
+  if (( highest_number >= 9998 )); then
+    echo "Prerelease build sequence exhausted for ${version}." >&2
+    exit 1
+  fi
+
+  printf '%s\n' "$((highest_number + 1))"
+}
+
 determine_candidate_version() {
   if [[ ! "$BRANCH" =~ ^release/v(0|[1-9][0-9]*)$ ]]; then
     echo "Invalid candidate release branch: $BRANCH"
@@ -39,9 +88,7 @@ determine_candidate_version() {
   local commit_messages
   local feature_count
   local version
-  local rc_number=0
-  local existing_tag
-  local existing_number
+  local build_number
 
   latest_stable_tag="$(
     git tag --merged "$SHA" \
@@ -116,39 +163,15 @@ determine_candidate_version() {
     exit 1
   fi
 
-  # Allocate the next RC tag number independently of Android version codes.
-  # Include all existing tags, even those not reachable from this commit,
-  # so a previously published RC number is never reused.
-  while IFS= read -r existing_tag; do
-    if [[ "$existing_tag" =~ ^v${version//./\\.}-rc\.([0-9]+)$ ]]; then
-      existing_number="${BASH_REMATCH[1]}"
-
-      if (( ${#existing_number} > 4 )); then
-        echo "Existing release candidate number is too large: $existing_tag" >&2
-        exit 1
-      fi
-
-      existing_number=$((10#$existing_number))
-
-      if (( existing_number > rc_number )); then
-        rc_number="$existing_number"
-      fi
-    fi
-  done < <(git tag --list "v${version}-rc.*")
-
-  if (( rc_number >= 9998 )); then
-    echo "Release candidate sequence exhausted for ${version}."
-    exit 1
-  fi
-
-  rc_number=$((rc_number + 1))
+  # Nightly and RC tags share one prerelease build sequence.
+  build_number="$(next_build_number "$version")"
 
   write_output release true
   write_output needs_pr false
-  write_output version "${version}-rc.${rc_number}"
+  write_output version "${version}-rc.${build_number}"
   write_output base_version "$version"
-  write_output build_number "$rc_number"
-  write_output rc_number "$rc_number"
+  write_output build_number "$build_number"
+  write_output rc_number "$build_number"
   write_output prerelease true
 }
 
@@ -173,15 +196,6 @@ if [[ "$MODE" == "nightly" ]]; then
     exit 1
   fi
 
-  last_nightly_number="${latest_nightly_tag##*.}"
-
-  if (( ${#last_nightly_number} > 4 )); then
-    echo "Existing nightly build number is too large: $latest_nightly_tag"
-    exit 1
-  fi
-
-  last_nightly_number=$((10#$last_nightly_number))
-
   commits_since_tag="$(
     git rev-list "${latest_nightly_tag}..${SHA}" --count
   )"
@@ -200,13 +214,7 @@ if [[ "$MODE" == "nightly" ]]; then
     skip_release
   fi
 
-  # Nightly tag numbering is independent of candidate tag numbering.
-  build_number=$((last_nightly_number + 1))
-
-  if (( build_number > 9998 )); then
-    echo "Nightly tag sequence exhausted for ${declared_version}."
-    exit 1
-  fi
+  build_number="$(next_build_number "$declared_version")"
 
   write_output release true
   write_output needs_pr false
